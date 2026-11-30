@@ -1,0 +1,1858 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>雙偏振片與雙折射膠帶干涉互動動畫模擬器</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- KaTeX 數學公式排版引擎 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+  <!-- Three.js & OrbitControls 3D 渲染庫 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    /* 確保直接雙擊 index.html 時即便樣式表載入受限也能正常美麗呈現 */
+    :root {
+      --bg-dark: #090d16;
+      --bg-card: #131b2e;
+      --bg-card-hover: #1b2640;
+      --border-color: #273553;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #fbbf24;
+      --accent-rose: #f43f5e;
+      --accent-emerald: #10b981;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- 頂部標題與狀態列 -->
+  <header>
+    <div class="title-group">
+      <h1>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <line x1="12" y1="2" x2="12" y2="22"></line>
+          <path d="M4.93 4.93l14.14 14.14"></path>
+        </svg>
+        雙折射膠帶與偏振光干涉模擬器
+      </h1>
+      <p>探討高分子膠帶光程差、波長色散與起偏/檢偏正交互補色干涉現象</p>
+    </div>
+    <div class="header-badges">
+      <span class="badge badge-cyan">🔬 瓊斯矩陣嚴格光學解</span>
+      <span class="badge badge-amber">🌈 Michel-Lévy 色階即時渲染</span>
+      <span class="badge badge-rose">⚡ 60 FPS 動態光波向量傳播</span>
+    </div>
+  </header>
+
+  <!-- 主佈局網格 -->
+  <main class="main-grid">
+    <!-- 左側主要視覺區 -->
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+      
+      <!-- 3D 光學實驗檯主視角 -->
+      <section class="card">
+        <div class="card-title">
+          <span>3D 實體光學實驗檯 (3D Optical Bench & Polarization Setup)</span>
+          <span class="card-subtitle">提示：滑鼠左鍵 360° 旋轉視角、滾輪縮放、右鍵平移；可一鍵切換視角</span>
+        </div>
+        <div class="canvas-container" id="benchCanvasContainer">
+          <div class="canvas-overlay-presets">
+            <button id="btnViewIso" class="canvas-overlay-btn active" title="立體透視">📐 立體透視</button>
+            <button id="btnViewAxis" class="canvas-overlay-btn" title="沿光軸迎面正視（觀察透振軸正交/夾角）">👁️ 軸向正視</button>
+            <button id="btnViewSide" class="canvas-overlay-btn" title="側面觀察光路結構">↔️ 側面觀察</button>
+            <button id="btnViewReset" class="canvas-overlay-btn" title="重設視角">🔄 重設</button>
+          </div>
+          <div class="canvas-overlay-playback">
+            <button id="btnStepBack" class="canvas-overlay-btn" title="單格後退 1 格">⏮️ 後退</button>
+            <button id="btnPlayPause" class="canvas-overlay-btn" title="暫停 / 播放光波動畫">⏸️ 暫停</button>
+            <button id="btnStepForward" class="canvas-overlay-btn" title="單格前進 1 格">⏭️ 前進</button>
+            <span id="playbackStatusTag" class="playback-status-tag">60 FPS</span>
+          </div>
+          <button id="btnAutoRotate" class="canvas-overlay-btn btn-auto-rotate">🔄 自動旋轉檢偏片</button>
+          <div id="threeBenchContainer" style="width: 100%; height: 100%;"></div>
+        </div>
+      </section>
+
+      <!-- 下方雙欄：樣品觀察窗 與 光譜圖 -->
+      <div class="sub-grid">
+        <!-- 樣品顯色視角 -->
+        <section class="card">
+          <div class="card-title">
+            <span>塑膠片與膠帶試片顯色</span>
+            <div class="sample-mode-tabs">
+              <button id="tabStaircase" class="tab-btn active">階梯厚度</button>
+              <button id="tabArt" class="tab-btn">偏光藝術 (蝴蝶)</button>
+            </div>
+          </div>
+          
+          <div class="sample-view-box">
+            <!-- 模式1: 階梯厚度展示 -->
+            <div id="staircaseContainer" class="staircase-container"></div>
+            <!-- 模式2與3: 畫布 -->
+            <canvas id="sampleCanvas" style="display: none;"></canvas>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="card-subtitle">點擊不同層數可查看該層對應的光譜曲線與數值</span>
+          </div>
+        </section>
+
+        <!-- 光譜穿透曲線分析 -->
+        <section class="card">
+          <div class="card-title">
+            <span>穿透光譜曲線 T(λ) 與干涉分析</span>
+            <span class="card-subtitle">當前選取: <b id="currentOpdDisplay" style="color:var(--accent-amber)">560 nm</b></span>
+          </div>
+
+          <div class="spectrum-canvas-box">
+            <canvas id="spectrumCanvas"></canvas>
+          </div>
+
+          <!-- 顏色與物理數值資訊列 -->
+          <div class="color-info-strip">
+            <div id="colorPreview" class="color-preview-circle"></div>
+            <div class="color-details" style="flex: 1;">
+              <div>穿透色碼: <b id="hexCode">#6000B9</b> | 視感穿透率: <b id="transmissionPercent">52.4%</b></div>
+              <div>顯著相消波長: <b id="destructiveWavelength">≈ 560 nm (m=1)</b></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+    </div>
+
+    <!-- 右側控制面板與實驗預設 -->
+    <aside class="card controls-panel">
+      <div class="card-title">
+        <span>實驗參數控制台</span>
+        <span class="badge badge-cyan">即時連動</span>
+      </div>
+
+      <!-- 快速預設場景按鈕 -->
+      <div class="control-group">
+        <label class="control-header">典型實驗情境快速切換</label>
+        <div class="btn-grid">
+          <button id="btnCrossed" class="action-btn">正交偏振 (90°)</button>
+          <button id="btnParallel" class="action-btn">平行偏振 (0°)</button>
+          <button id="btnTape45" class="action-btn">膠帶 45° (最強干涉)</button>
+          <button id="btnTape0" class="action-btn">膠帶 0° (消光軸)</button>
+        </div>
+        <button id="btnSensitiveTint" class="action-btn primary" style="margin-top: 4px;">
+          ✨ 經典示範：一階敏感紫紅 (Sensitive Tint)
+        </button>
+      </div>
+
+      <!-- 光源選擇 -->
+      <div class="control-group">
+        <div class="control-header">
+          <span>入射光源類型</span>
+        </div>
+        <div class="radio-toggle">
+          <button id="btnWhiteLight" class="active">自然白光 (連續光譜)</button>
+          <button id="btnMonoLight">單色光 (可調波長)</button>
+        </div>
+        <!-- 單色光專用波長滑桿 -->
+        <div id="monoControlGroup" style="display: none; flex-direction: column; gap: 6px; margin-top: 4px;">
+          <div class="control-header">
+            <span>單色波長 λ</span>
+            <span id="valMonoWavelength" class="control-val">550 nm</span>
+          </div>
+          <input type="range" id="sliderMonoWavelength" min="380" max="740" step="5" value="550">
+        </div>
+      </div>
+
+      <!-- 起偏片 P1 -->
+      <div class="control-group">
+        <div class="control-header">
+          <span>起偏片角度 θ₁ (Polarizer)</span>
+          <span id="valP1" class="control-val">0°</span>
+        </div>
+        <div class="slider-row">
+          <input type="range" id="sliderP1" min="0" max="360" value="0">
+        </div>
+      </div>
+
+      <!-- 檢偏片 P2 -->
+      <div class="control-group">
+        <div class="control-header">
+          <span>檢偏片角度 θ₂ (Analyzer)</span>
+          <span id="valP2" class="control-val">90°</span>
+        </div>
+        <div class="slider-row">
+          <input type="range" id="sliderP2" min="0" max="360" value="90">
+        </div>
+      </div>
+
+      <!-- 膠帶慢軸角度 -->
+      <div class="control-group">
+        <div class="control-header">
+          <span>膠帶光軸(慢軸)角度 θ_tape</span>
+          <span id="valTape" class="control-val">45°</span>
+        </div>
+        <div class="slider-row">
+          <input type="range" id="sliderTape" min="0" max="360" value="45">
+        </div>
+      </div>
+
+      <!-- 膠帶厚度層數 -->
+      <div class="control-group">
+        <div class="control-header">
+          <span>膠帶堆疊層數 N</span>
+          <span id="valLayers" class="control-val">2 層</span>
+        </div>
+        <div class="slider-row">
+          <input type="range" id="sliderLayers" min="0" max="7" value="2">
+        </div>
+      </div>
+
+      <!-- 單層膠帶光程差微調 -->
+      <div class="control-group">
+        <div class="control-header">
+          <span>單層膠帶光程差 Γ₀ (Δn × d₀)</span>
+          <span id="valOpd" class="control-val">280 nm</span>
+        </div>
+        <div class="slider-row">
+          <input type="range" id="sliderOpd" min="150" max="450" step="10" value="280">
+        </div>
+      </div>
+
+      <!-- 幾何角度狀態摘要 -->
+      <div class="control-group" style="background: #060a14; border-color: #1e293b; font-size: 0.78rem;">
+        <div style="display:flex; justify-content:space-between; color: var(--text-muted);">
+          <span>起偏-檢偏夾角 (α):</span>
+          <b id="relativeAngleP1P2" style="color: #ffffff;">90° (正交)</b>
+        </div>
+        <div style="display:flex; justify-content:space-between; color: var(--text-muted);">
+          <span>膠帶相對偏角 (ϕ):</span>
+          <b id="relativeAngleTape" style="color: #ffffff;">45° (最大效應)</b>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- 底部物理原理導讀 -->
+  <footer class="physics-guide-card">
+    <div class="card-title">
+      <span>💡 核心物理原理：為什麼膠帶在偏振片之間會產生斑斕干涉色？</span>
+    </div>
+    <div class="guide-step-grid">
+      
+      <div class="guide-box">
+        <h4>1. 偏振與消光原理</h4>
+        <p>自然光電場無規振動。起偏片 P1 僅讓特定方向的線偏振光通過。若檢偏片 P2 與 P1 垂直（正交 90°），依<b>馬呂斯定律 (Malus's Law)</b> $I = I_0 \cos^2\alpha$，光線完全被擋住，視野全黑。</p>
+        <div class="guide-formula">$$\text{正交消光：}\alpha = 90^\circ \implies T = \cos^2(90^\circ) = 0$$</div>
+      </div>
+
+      <div class="guide-box">
+        <h4>2. 膠帶的雙折射 (Birefringence)</h4>
+        <p>透明膠帶在製造過程中經由機械拉伸，內部高分子鏈沿拉伸方向排列，導致垂直與平行方向的折射率不同（$n_s \neq n_f$）。入射光分解為快軸與慢軸兩束垂直偏振光，慢軸產生光程差 $\Gamma = \Delta n \cdot d$。</p>
+        <div class="guide-formula">$$\text{相位差：}\delta(\lambda) = \frac{2\pi \cdot (\Delta n \cdot d)}{\lambda} = \frac{2\pi\Gamma}{\lambda}$$</div>
+      </div>
+
+      <div class="guide-box">
+        <h4>3. 檢偏投影與波長干涉</h4>
+        <p>快慢軸光束出射膠帶後具備相位差，合成橢圓偏振。通過檢偏片 P2 時，兩垂直分量被投影到同一個透振軸上，產生<b>同向疊加干涉</b>！某些波長相長，某些波長相消。</p>
+        <div class="guide-formula">$$\text{正交穿透率：}T(\lambda) = \sin^2(2\phi) \cdot \sin^2\left(\frac{\delta(\lambda)}{2}\right)$$</div>
+      </div>
+
+      <div class="guide-box">
+        <h4>4. 為什麼不同厚度顏色不同？</h4>
+        <p>膠帶厚度 $d = N \cdot d_0$。當光程差 $\Gamma$ 接近某個色光的波長時，該色光將發生破壞性相消。例如 2 層膠帶（$\Gamma \approx 560\text{ nm}$），綠光被濾除，剩下紅光與藍光，合成鮮豔的<b>敏感紫紅色 (Magenta)</b>。</p>
+        <div class="guide-formula">$$\text{相消條件：}\lambda_{\text{dest}} = \frac{\Gamma}{m} \quad (m = 1, 2, 3\dots)$$</div>
+      </div>
+
+      <div class="guide-box">
+        <h4>5. 旋轉檢偏片 90° 的互補色奇蹟</h4>
+        <p>當檢偏片由正交（90°）旋轉至平行（0°）時，干涉公式由 $\sin^2(\delta/2)$ 變為 $\cos^2(\delta/2) = 1 - \sin^2(\delta/2)$。原本被消去的色光轉為最強穿透，產生完美的<b>光學互補色</b>（如紫紅變翠綠）！</p>
+        <div class="guide-formula">$$T_{\text{parallel}}(\lambda) + T_{\text{crossed}}(\lambda) = 1 \quad (\text{互補光學})$$</div>
+      </div>
+
+      <div class="guide-box">
+        <h4>6. 偏振光藝術 (Polarized Light Art)</h4>
+        <p>利用膠帶在不同剪裁方向（改變慢軸角度 $\phi$）與不同重疊層數（改變相位差 $\delta$），藝術家在兩片偏振片間能創造出如歐洲教堂彩繪玻璃般的奇幻光學畫作（試試切換上方「偏光藝術」頁籤）！</p>
+        <div class="guide-formula">$$\text{藝術色彩：}\text{Color}(x, y) = f\big(N(x, y), \, \phi(x, y)\big)$$</div>
+      </div>
+
+    </div>
+  </footer>
+
+</div>
+
+<!-- 內嵌自包含腳本（同時支援直接點擊檔案運行與伺服器載入） -->
+<script>
+// --- PHYSICS MODULE ---
+const DEFAULT_TAPE_OPD_PER_LAYER = 280;
+
+function calculateTransmission(wavelength, opd, theta1, theta2, thetaTape) {
+  if (wavelength <= 0) return 0;
+  const alpha = theta2 - theta1;
+  const phi = thetaTape - theta1;
+  const delta = (2 * Math.PI * opd) / wavelength;
+  const halfDelta = delta / 2;
+  const term1 = Math.cos(alpha) * Math.cos(halfDelta);
+  const term2 = Math.sin(halfDelta) * Math.cos(2 * phi - alpha);
+  const T = term1 * term1 + term2 * term2;
+  return Math.max(0, Math.min(1, T));
+}
+
+function gaussian(x, mu, sigma1, sigma2) {
+  const d = x - mu;
+  const s = d < 0 ? sigma1 : sigma2;
+  return Math.exp(-0.5 * (d / s) * (d / s));
+}
+
+function wavelengthToXYZ(lambda) {
+  const x = 1.056 * gaussian(lambda, 599.8, 37.9, 31.0)
+          + 0.362 * gaussian(lambda, 442.0, 16.0, 26.7)
+          - 0.065 * gaussian(lambda, 501.1, 20.4, 26.2);
+  const y = 0.821 * gaussian(lambda, 568.8, 46.9, 40.5)
+          + 0.286 * gaussian(lambda, 530.9, 16.3, 31.1);
+  const z = 1.217 * gaussian(lambda, 437.0, 11.8, 36.0)
+          + 0.681 * gaussian(lambda, 459.0, 26.0, 13.8);
+  return { x: Math.max(0, x), y: Math.max(0, y), z: Math.max(0, z) };
+}
+
+function xyzToSRGB(X, Y, Z) {
+  let r =  3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z;
+  let g = -0.9692660 * X + 1.8760108 * Y + 0.0415560 * Z;
+  let b =  0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z;
+  const gamma = (c) => {
+    c = Math.max(0, Math.min(1, c));
+    return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1.0 / 2.4) - 0.055;
+  };
+  return {
+    r: Math.round(gamma(r) * 255),
+    g: Math.round(gamma(g) * 255),
+    b: Math.round(gamma(b) * 255)
+  };
+}
+
+function pureWavelengthToRGB(lambda) {
+  const xyz = wavelengthToXYZ(lambda);
+  return xyzToSRGB(xyz.x, xyz.y, xyz.z);
+}
+
+let whiteYNorm = 21.38;
+
+function calculateInterferenceColor(opd, theta1, theta2, thetaTape) {
+  let X = 0, Y = 0, Z = 0;
+  const spectrum = [];
+  for (let lambda = 380; lambda <= 740; lambda += 5) {
+    const T = calculateTransmission(lambda, opd, theta1, theta2, thetaTape);
+    spectrum.push({ lambda, T });
+    const xyz = wavelengthToXYZ(lambda);
+    X += T * xyz.x;
+    Y += T * xyz.y;
+    Z += T * xyz.z;
+  }
+  X /= whiteYNorm;
+  Y /= whiteYNorm;
+  Z /= whiteYNorm;
+  const rgb = xyzToSRGB(X, Y, Z);
+  const hex = `#${((1 << 24) + (rgb.r << 16) + (rgb.g << 8) + rgb.b).toString(16).slice(1)}`;
+  return { r: rgb.r, g: rgb.g, b: rgb.b, hex, spectrum };
+}
+
+function calculateMonochromaticResult(wavelength, opd, theta1, theta2, thetaTape) {
+  const T = calculateTransmission(wavelength, opd, theta1, theta2, thetaTape);
+  const baseRGB = pureWavelengthToRGB(wavelength);
+  const r = Math.round(baseRGB.r * T);
+  const g = Math.round(baseRGB.g * T);
+  const b = Math.round(baseRGB.b * T);
+  const hex = `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+  return { T, r, g, b, hex };
+}
+
+// --- 3D OPTICAL BENCH RENDERER (THREE.JS + ORBITCONTROLS + DYNAMIC 3D WAVES) ---
+class OpticalBench3D {
+  constructor(container) {
+    this.container = container;
+    this.time = 0;
+    this.isPaused = false;
+    this.playbackSpeed = 1.0;
+    this.activePreset = 'iso';
+    this.state = null;
+
+    this.initScene();
+    this.buildRail();
+    this.buildLightSource();
+    this.buildPolarizerP1();
+    this.buildTapeSample();
+    this.buildAnalyzerP2();
+    this.buildScreen();
+    this.buildBeams();
+    this.build3DWaves();
+    this.buildLabels();
+
+    this.setCameraPreset('iso', false);
+  }
+
+  initScene() {
+    const rect = this.container.getBoundingClientRect();
+    this.width = rect.width || 800;
+    this.height = rect.height || 380;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x060a16);
+
+    this.camera = new THREE.PerspectiveCamera(40, this.width / this.height, 0.1, 100);
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.renderer.setSize(this.width, this.height);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.container.appendChild(this.renderer.domElement);
+
+    this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = 3;
+    this.controls.maxDistance = 35;
+    this.controls.maxPolarAngle = Math.PI / 2 + 0.15;
+    this.controls.target.set(0.2, 0, 0);
+
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+    this.scene.add(ambientLight);
+
+    const dirLight1 = new THREE.DirectionalLight(0xe2e8f0, 0.9);
+    dirLight1.position.set(8, 12, 10);
+    this.scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.4);
+    dirLight2.position.set(-10, -4, -8);
+    this.scene.add(dirLight2);
+
+    const pointLight = new THREE.PointLight(0xffffff, 0.8, 18);
+    pointLight.position.set(-7.5, 0.5, 0.5);
+    this.scene.add(pointLight);
+  }
+
+  createPostMount(x) {
+    const mountGroup = new THREE.Group();
+    mountGroup.position.set(x, 0, 0);
+
+    // Rail slider base clamp
+    const sliderGeo = new THREE.BoxGeometry(1.3, 0.42, 1.8);
+    const sliderMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.35 });
+    const slider = new THREE.Mesh(sliderGeo, sliderMat);
+    slider.position.y = -1.6;
+    mountGroup.add(slider);
+
+    // Tightening knob
+    const knobGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.35, 16);
+    const knobMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.85, roughness: 0.2 });
+    const knob = new THREE.Mesh(knobGeo, knobMat);
+    knob.rotation.x = Math.PI / 2;
+    knob.position.set(0, -1.6, 1.0);
+    mountGroup.add(knob);
+
+    // Vertical stainless steel pole
+    const postGeo = new THREE.CylinderGeometry(0.15, 0.15, 1.6, 24);
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.15 });
+    const post = new THREE.Mesh(postGeo, postMat);
+    post.position.y = -0.8;
+    mountGroup.add(post);
+
+    // Clamp collar ring
+    const collarGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.32, 24);
+    const collarMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
+    const collar = new THREE.Mesh(collarGeo, collarMat);
+    collar.position.y = -0.16;
+    mountGroup.add(collar);
+
+    this.scene.add(mountGroup);
+    return mountGroup;
+  }
+
+  createDoubleArrow(length, thickness, color) {
+    const group = new THREE.Group();
+
+    // Central cylindrical bar
+    const barGeo = new THREE.CylinderGeometry(thickness, thickness, length - thickness * 4, 16);
+    const barMat = new THREE.MeshStandardMaterial({
+      color: color,
+      emissive: color,
+      emissiveIntensity: 0.85,
+      roughness: 0.2
+    });
+    const bar = new THREE.Mesh(barGeo, barMat);
+    group.add(bar);
+
+    // Top arrow cone
+    const coneGeo = new THREE.ConeGeometry(thickness * 2.5, thickness * 5, 16);
+    const coneMat = barMat;
+    const topCone = new THREE.Mesh(coneGeo, coneMat);
+    topCone.position.y = length / 2 - thickness * 2.5;
+    group.add(topCone);
+
+    // Bottom arrow cone
+    const botCone = new THREE.Mesh(coneGeo, coneMat);
+    botCone.position.y = -length / 2 + thickness * 2.5;
+    botCone.rotation.z = Math.PI;
+    group.add(botCone);
+
+    return group;
+  }
+
+  buildRail() {
+    const railGeo = new THREE.BoxGeometry(19.5, 0.35, 1.8);
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x182030, roughness: 0.35, metalness: 0.85 });
+    const rail = new THREE.Mesh(railGeo, railMat);
+    rail.position.set(0.2, -1.8, 0);
+    this.scene.add(rail);
+
+    const rodGeo = new THREE.CylinderGeometry(0.08, 0.08, 19.5, 16);
+    rodGeo.rotateZ(Math.PI / 2);
+    const rodMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.95, roughness: 0.15 });
+
+    const rod1 = new THREE.Mesh(rodGeo, rodMat);
+    rod1.position.set(0.2, -1.6, 0.55);
+    this.scene.add(rod1);
+
+    const rod2 = new THREE.Mesh(rodGeo, rodMat);
+    rod2.position.set(0.2, -1.6, -0.55);
+    this.scene.add(rod2);
+
+    [-7.5, 0.2, 8.0].forEach(fx => {
+      const footGeo = new THREE.BoxGeometry(1.2, 0.25, 2.3);
+      const footMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.5 });
+      const foot = new THREE.Mesh(footGeo, footMat);
+      foot.position.set(fx, -2.0, 0);
+      this.scene.add(foot);
+    });
+  }
+
+  buildLightSource() {
+    this.createPostMount(-7.5);
+
+    const lightGroup = new THREE.Group();
+    lightGroup.position.set(-7.5, 0, 0);
+
+    const housingGeo = new THREE.CylinderGeometry(1.25, 1.3, 2.4, 32);
+    housingGeo.rotateZ(Math.PI / 2);
+    const housingMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.7, roughness: 0.3 });
+    const housing = new THREE.Mesh(housingGeo, housingMat);
+    lightGroup.add(housing);
+
+    [-0.5, 0, 0.5].forEach(dx => {
+      const finGeo = new THREE.TorusGeometry(1.32, 0.05, 8, 32);
+      finGeo.rotateY(Math.PI / 2);
+      const fin = new THREE.Mesh(finGeo, housingMat);
+      fin.position.x = dx;
+      lightGroup.add(fin);
+    });
+
+    // Glowing emitter lens disc
+    const emitterGeo = new THREE.CircleGeometry(1.1, 32);
+    emitterGeo.rotateY(Math.PI / 2);
+    const emitterMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const emitter = new THREE.Mesh(emitterGeo, emitterMat);
+    emitter.position.x = 1.21;
+    lightGroup.add(emitter);
+
+    const bezelGeo = new THREE.TorusGeometry(1.22, 0.08, 16, 32);
+    bezelGeo.rotateY(Math.PI / 2);
+    const bezelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.2 });
+    const bezel = new THREE.Mesh(bezelGeo, bezelMat);
+    bezel.position.x = 1.2;
+    lightGroup.add(bezel);
+
+    this.scene.add(lightGroup);
+  }
+
+  buildPolarizerP1() {
+    this.createPostMount(-3.2);
+
+    const p1Group = new THREE.Group();
+    p1Group.position.set(-3.2, 0, 0);
+
+    const frameGeo = new THREE.TorusGeometry(1.68, 0.14, 16, 48);
+    frameGeo.rotateY(Math.PI / 2);
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.25 });
+    const frame = new THREE.Mesh(frameGeo, frameMat);
+    p1Group.add(frame);
+
+    this.p1RotatingGroup = new THREE.Group();
+
+    const discGeo = new THREE.CircleGeometry(1.48, 48);
+    discGeo.rotateY(Math.PI / 2);
+    const discMat = new THREE.MeshStandardMaterial({
+      color: 0x0284c7,
+      opacity: 0.38,
+      transparent: true,
+      roughness: 0.1,
+      metalness: 0.1,
+      side: THREE.DoubleSide
+    });
+    const disc = new THREE.Mesh(discGeo, discMat);
+    this.p1RotatingGroup.add(disc);
+
+    // Cyan transmission axis needle
+    const arrow = this.createDoubleArrow(2.9, 0.065, 0x38bdf8);
+    this.p1RotatingGroup.add(arrow);
+
+    const capGeo = new THREE.SphereGeometry(0.12, 16, 16);
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, roughness: 0.2 });
+    const cap = new THREE.Mesh(capGeo, capMat);
+    this.p1RotatingGroup.add(cap);
+
+    p1Group.add(this.p1RotatingGroup);
+    this.scene.add(p1Group);
+  }
+
+  buildTapeSample() {
+    this.createPostMount(0.5);
+
+    const tapeHolderGroup = new THREE.Group();
+    tapeHolderGroup.position.set(0.5, 0, 0);
+
+    const clipMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+    [-1.4, 1.4].forEach(dz => {
+      const clipGeo = new THREE.BoxGeometry(0.2, 3.2, 0.18);
+      const clip = new THREE.Mesh(clipGeo, clipMat);
+      clip.position.set(0, 0, dz);
+      tapeHolderGroup.add(clip);
+    });
+
+    this.tapeRotatingGroup = new THREE.Group();
+
+    const glassGeo = new THREE.BoxGeometry(0.06, 3.0, 2.6);
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      opacity: 0.28,
+      transparent: true,
+      roughness: 0.08,
+      metalness: 0.05
+    });
+    const glass = new THREE.Mesh(glassGeo, glassMat);
+    this.tapeRotatingGroup.add(glass);
+
+    const tapeGeo = new THREE.BoxGeometry(0.08, 2.5, 1.9);
+    const tapeMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      opacity: 0.20,
+      transparent: true,
+      roughness: 0.2
+    });
+    const tapeMesh = new THREE.Mesh(tapeGeo, tapeMat);
+    this.tapeRotatingGroup.add(tapeMesh);
+
+    // Bright emerald green slow axis needle
+    const slowArrow = this.createDoubleArrow(2.7, 0.065, 0x10b981);
+    this.tapeRotatingGroup.add(slowArrow);
+
+    // Fast axis orthogonal subtle indicator
+    const fastArrow = this.createDoubleArrow(2.1, 0.035, 0x94a3b8);
+    fastArrow.rotation.x = Math.PI / 2;
+    this.tapeRotatingGroup.add(fastArrow);
+
+    tapeHolderGroup.add(this.tapeRotatingGroup);
+    this.scene.add(tapeHolderGroup);
+  }
+
+  buildAnalyzerP2() {
+    this.createPostMount(4.2);
+
+    const p2Group = new THREE.Group();
+    p2Group.position.set(4.2, 0, 0);
+
+    const frameGeo = new THREE.TorusGeometry(1.68, 0.14, 16, 48);
+    frameGeo.rotateY(Math.PI / 2);
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.25 });
+    const frame = new THREE.Mesh(frameGeo, frameMat);
+    p2Group.add(frame);
+
+    this.p2RotatingGroup = new THREE.Group();
+
+    const discGeo = new THREE.CircleGeometry(1.48, 48);
+    discGeo.rotateY(Math.PI / 2);
+    const discMat = new THREE.MeshStandardMaterial({
+      color: 0x9f1239,
+      opacity: 0.38,
+      transparent: true,
+      roughness: 0.1,
+      metalness: 0.1,
+      side: THREE.DoubleSide
+    });
+    const disc = new THREE.Mesh(discGeo, discMat);
+    this.p2RotatingGroup.add(disc);
+
+    // Rose pink analyzer transmission axis needle
+    const arrow = this.createDoubleArrow(2.9, 0.065, 0xf43f5e);
+    this.p2RotatingGroup.add(arrow);
+
+    const capGeo = new THREE.SphereGeometry(0.12, 16, 16);
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x9f1239, roughness: 0.2 });
+    const cap = new THREE.Mesh(capGeo, capMat);
+    this.p2RotatingGroup.add(cap);
+
+    p2Group.add(this.p2RotatingGroup);
+    this.scene.add(p2Group);
+  }
+
+  buildScreen() {
+    // Store screen mount reference so it can be hidden during Axis View
+    this.screenMount = this.createPostMount(7.8);
+
+    this.screenGroup = new THREE.Group();
+    this.screenGroup.position.set(7.8, 0, 0);
+
+    const frameGeo = new THREE.CylinderGeometry(1.85, 1.85, 0.14, 48);
+    frameGeo.rotateZ(Math.PI / 2);
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+    const frame = new THREE.Mesh(frameGeo, frameMat);
+    this.screenGroup.add(frame);
+
+    const discGeo = new THREE.CylinderGeometry(1.76, 1.76, 0.04, 48);
+    discGeo.rotateZ(Math.PI / 2);
+    const discMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85, metalness: 0.05 });
+    const disc = new THREE.Mesh(discGeo, discMat);
+    disc.position.x = -0.06;
+    this.screenGroup.add(disc);
+
+    const ringGeo = new THREE.RingGeometry(0.85, 0.87, 36);
+    ringGeo.rotateY(-Math.PI / 2);
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, opacity: 0.35, transparent: true });
+    const ring = new THREE.Mesh(ringGeo, lineMat);
+    ring.position.x = -0.09;
+    this.screenGroup.add(ring);
+
+    // Real dynamic interference color spot
+    const spotGeo = new THREE.CircleGeometry(0.92, 48);
+    spotGeo.rotateY(-Math.PI / 2);
+    this.screenSpotMaterial = new THREE.MeshStandardMaterial({
+      color: 0x6000b9,
+      emissive: 0x6000b9,
+      emissiveIntensity: 0.8,
+      roughness: 0.25,
+      transparent: true,
+      opacity: 0.95
+    });
+    this.screenSpotMesh = new THREE.Mesh(spotGeo, this.screenSpotMaterial);
+    this.screenSpotMesh.position.x = -0.095;
+    this.screenGroup.add(this.screenSpotMesh);
+
+    this.scene.add(this.screenGroup);
+
+    this.targetScreenRotZ = 0;
+    this.targetScreenY = 0;
+  }
+
+  createBeamCylinder(xStart, xEnd, radius, color, opacity) {
+    const length = xEnd - xStart;
+    const xMid = (xStart + xEnd) / 2;
+    const geo = new THREE.CylinderGeometry(radius, radius, length, 32, 1, true);
+    geo.rotateZ(-Math.PI / 2);
+
+    const mat = new THREE.MeshBasicMaterial({
+      color: color,
+      opacity: opacity,
+      transparent: true,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(xMid, 0, 0);
+    this.scene.add(mesh);
+    return { mesh, mat };
+  }
+
+  buildBeams() {
+    // Soft atmospheric beam glow cylinders
+    this.createBeamCylinder(-6.25, -3.2, 0.65, 0xfff8db, 0.08);
+    this.createBeamCylinder(-3.2, 0.5, 0.65, 0x38bdf8, 0.10);
+    this.createBeamCylinder(0.5, 4.2, 0.65, 0xa855f7, 0.10);
+
+    const beam4 = this.createBeamCylinder(4.2, 7.7, 0.65, 0x6000b9, 0.12);
+    this.beam4Mesh = beam4.mesh;
+    this.beam4Material = beam4.mat;
+  }
+
+  createWaveLine(pointCount, color, opacity, linewidth = 2) {
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(pointCount * 3);
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.LineBasicMaterial({
+      color: color,
+      opacity: opacity,
+      transparent: true,
+      linewidth: linewidth
+    });
+    const line = new THREE.Line(geo, mat);
+    this.scene.add(line);
+    return { line, geo, mat, positions, count: pointCount };
+  }
+
+  createCombSegments(segmentCount, color, opacity) {
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(segmentCount * 2 * 3);
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.LineBasicMaterial({
+      color: color,
+      opacity: opacity,
+      transparent: true
+    });
+    const segments = new THREE.LineSegments(geo, mat);
+    this.scene.add(segments);
+    return { segments, geo, mat, positions, count: segmentCount };
+  }
+
+  build3DWaves() {
+    // 1. Unpolarized waves (Segment 1: -6.25 -> -3.2)
+    this.wave1 = [];
+    const colors1 = [0xfef08a, 0xfde047, 0xfef08a, 0xfde047];
+    for (let i = 0; i < 4; i++) {
+      this.wave1.push(this.createWaveLine(50, colors1[i], 0.65, 1.8));
+    }
+    this.comb1 = this.createCombSegments(24, 0xfde047, 0.35);
+
+    // 2. Linearly polarized wave (Segment 2: -3.2 -> 0.5)
+    this.wave2 = this.createWaveLine(65, 0x38bdf8, 0.95, 2.5);
+    this.comb2 = this.createCombSegments(22, 0x38bdf8, 0.55);
+
+    // 3. Segment 3 (Tape -> P2: 0.5 -> 4.2)
+    // 展現膠帶將單一偏振分解為兩垂直偏振 (快軸波 Cyan, 慢軸波 Gold)，且波速不同產生相位差
+    this.wave3Fast = this.createWaveLine(70, 0x38bdf8, 0.95, 2.5);
+    this.comb3Fast = this.createCombSegments(24, 0x38bdf8, 0.55);
+
+    this.wave3Slow = this.createWaveLine(70, 0xfbbf24, 0.95, 2.5);
+    this.comb3Slow = this.createCombSegments(24, 0xfbbf24, 0.55);
+
+    // 合成空間波 (Purple Resultant Elliptical Wave)
+    this.wave3Res = this.createWaveLine(70, 0xc084fc, 0.70, 2.0);
+
+    // 4. Output projected wave (Segment 4: 4.2 -> 7.7)
+    this.wave4 = this.createWaveLine(65, 0x6000b9, 0.95, 2.8);
+    this.comb4 = this.createCombSegments(22, 0x6000b9, 0.55);
+  }
+
+  updateWaveforms(t) {
+    if (!this.state) return;
+
+    const k = 4.0;
+    const omega = 5.2;
+    const amp0 = 0.56;
+
+    // --- SEGMENT 1: UNPOLARIZED WAVE ---
+    const x1_start = -6.25;
+    const x1_end = -3.2;
+    const dx1 = (x1_end - x1_start) / (this.wave1[0].count - 1);
+    const angles1 = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4];
+
+    for (let w = 0; w < 4; w++) {
+      const wave = this.wave1[w];
+      const theta = angles1[w];
+      const phaseOffset = w * 1.57;
+      for (let j = 0; j < wave.count; j++) {
+        const x = x1_start + j * dx1;
+        const phase = (x - x1_start) * k - t * omega + phaseOffset;
+        const val = amp0 * 0.75 * Math.sin(phase);
+        wave.positions[j * 3 + 0] = x;
+        wave.positions[j * 3 + 1] = val * Math.cos(theta);
+        wave.positions[j * 3 + 2] = val * Math.sin(theta);
+      }
+      wave.geo.attributes.position.needsUpdate = true;
+    }
+
+    const combStep1 = (x1_end - x1_start) / (this.comb1.count - 1);
+    for (let j = 0; j < this.comb1.count; j++) {
+      const x = x1_start + j * combStep1;
+      const wIdx = j % 4;
+      const theta = angles1[wIdx];
+      const phase = (x - x1_start) * k - t * omega + wIdx * 1.57;
+      const val = amp0 * 0.75 * Math.sin(phase);
+
+      const baseIdx = j * 6;
+      this.comb1.positions[baseIdx + 0] = x;
+      this.comb1.positions[baseIdx + 1] = 0;
+      this.comb1.positions[baseIdx + 2] = 0;
+      this.comb1.positions[baseIdx + 3] = x;
+      this.comb1.positions[baseIdx + 4] = val * Math.cos(theta);
+      this.comb1.positions[baseIdx + 5] = val * Math.sin(theta);
+    }
+    this.comb1.geo.attributes.position.needsUpdate = true;
+
+    // --- SEGMENT 2: LINEAR POLARIZED WAVE (P1 -> Tape) ---
+    const x2_start = -3.2;
+    const x2_end = 0.5;
+    const dx2 = (x2_end - x2_start) / (this.wave2.count - 1);
+    const theta1 = this.state.theta1;
+
+    for (let j = 0; j < this.wave2.count; j++) {
+      const x = x2_start + j * dx2;
+      const phase = (x - x2_start) * k - t * omega;
+      const val = amp0 * Math.sin(phase);
+      this.wave2.positions[j * 3 + 0] = x;
+      this.wave2.positions[j * 3 + 1] = val * Math.cos(theta1);
+      this.wave2.positions[j * 3 + 2] = val * Math.sin(theta1);
+    }
+    this.wave2.geo.attributes.position.needsUpdate = true;
+
+    const combStep2 = (x2_end - x2_start) / (this.comb2.count - 1);
+    for (let j = 0; j < this.comb2.count; j++) {
+      const x = x2_start + j * combStep2;
+      const phase = (x - x2_start) * k - t * omega;
+      const val = amp0 * Math.sin(phase);
+
+      const baseIdx = j * 6;
+      this.comb2.positions[baseIdx + 0] = x;
+      this.comb2.positions[baseIdx + 1] = 0;
+      this.comb2.positions[baseIdx + 2] = 0;
+      this.comb2.positions[baseIdx + 3] = x;
+      this.comb2.positions[baseIdx + 4] = val * Math.cos(theta1);
+      this.comb2.positions[baseIdx + 5] = val * Math.sin(theta1);
+    }
+    this.comb2.geo.attributes.position.needsUpdate = true;
+
+    // --- SEGMENT 3: BIREFRINGENCE SPLIT (Tape -> P2) ---
+    // 膠帶將線偏振光分解為兩垂直偏振分量：
+    // 快軸 (Fast, Cyan) 沿 thetaTape + PI/2，波速較快，無相位延遲
+    // 慢軸 (Slow, Gold) 沿 thetaTape，波速較慢，產生相位延遲 delta
+    const x3_start = 0.5;
+    const x3_end = 4.2;
+    const dx3 = (x3_end - x3_start) / (this.wave3Fast.count - 1);
+    const thetaTape = this.state.thetaTape;
+    const thetaFast = thetaTape + Math.PI / 2;
+    const thetaSlow = thetaTape;
+
+    const totalOpd = (this.state.activeLayers || 0) * (this.state.tapeOpdPerLayer || 280);
+    const delta = (2 * Math.PI * totalOpd) / 550;
+    const phi = thetaTape - theta1; // relative angle between polarizer and slow axis
+
+    const slowAmp = amp0 * Math.cos(phi);
+    const fastAmp = amp0 * Math.sin(phi);
+
+    for (let j = 0; j < this.wave3Fast.count; j++) {
+      const x = x3_start + j * dx3;
+      const phase = (x - x2_start) * k - t * omega;
+
+      // Fast Wave (Cyan): no lag, moves faster
+      const eFast = fastAmp * Math.sin(phase);
+      const yFast = eFast * Math.cos(thetaFast);
+      const zFast = eFast * Math.sin(thetaFast);
+      this.wave3Fast.positions[j * 3 + 0] = x;
+      this.wave3Fast.positions[j * 3 + 1] = yFast;
+      this.wave3Fast.positions[j * 3 + 2] = zFast;
+
+      // Slow Wave (Gold): lags behind by phase delta
+      const eSlow = slowAmp * Math.sin(phase - delta);
+      const ySlow = eSlow * Math.cos(thetaSlow);
+      const zSlow = eSlow * Math.sin(thetaSlow);
+      this.wave3Slow.positions[j * 3 + 0] = x;
+      this.wave3Slow.positions[j * 3 + 1] = ySlow;
+      this.wave3Slow.positions[j * 3 + 2] = zSlow;
+
+      // Resultant total vector sum (Purple)
+      this.wave3Res.positions[j * 3 + 0] = x;
+      this.wave3Res.positions[j * 3 + 1] = yFast + ySlow;
+      this.wave3Res.positions[j * 3 + 2] = zFast + zSlow;
+    }
+    this.wave3Fast.geo.attributes.position.needsUpdate = true;
+    this.wave3Slow.geo.attributes.position.needsUpdate = true;
+    this.wave3Res.geo.attributes.position.needsUpdate = true;
+
+    // Comb 3 Fast (Cyan) & Slow (Gold)
+    const combStep3 = (x3_end - x3_start) / (this.comb3Fast.count - 1);
+    for (let j = 0; j < this.comb3Fast.count; j++) {
+      const x = x3_start + j * combStep3;
+      const phase = (x - x2_start) * k - t * omega;
+
+      const eFast = fastAmp * Math.sin(phase);
+      const baseIdxF = j * 6;
+      this.comb3Fast.positions[baseIdxF + 0] = x;
+      this.comb3Fast.positions[baseIdxF + 1] = 0;
+      this.comb3Fast.positions[baseIdxF + 2] = 0;
+      this.comb3Fast.positions[baseIdxF + 3] = x;
+      this.comb3Fast.positions[baseIdxF + 4] = eFast * Math.cos(thetaFast);
+      this.comb3Fast.positions[baseIdxF + 5] = eFast * Math.sin(thetaFast);
+
+      const eSlow = slowAmp * Math.sin(phase - delta);
+      const baseIdxS = j * 6;
+      this.comb3Slow.positions[baseIdxS + 0] = x;
+      this.comb3Slow.positions[baseIdxS + 1] = 0;
+      this.comb3Slow.positions[baseIdxS + 2] = 0;
+      this.comb3Slow.positions[baseIdxS + 3] = x;
+      this.comb3Slow.positions[baseIdxS + 4] = eSlow * Math.cos(thetaSlow);
+      this.comb3Slow.positions[baseIdxS + 5] = eSlow * Math.sin(thetaSlow);
+    }
+    this.comb3Fast.geo.attributes.position.needsUpdate = true;
+    this.comb3Slow.geo.attributes.position.needsUpdate = true;
+
+    // --- SEGMENT 4: OUTPUT INTERFERENCE WAVE (P2 -> Screen) ---
+    const x4_start = 4.2;
+    const x4_end = 7.7;
+    const dx4 = (x4_end - x4_start) / (this.wave4.count - 1);
+    const theta2 = this.state.theta2;
+    const T = typeof this.state.effectiveT === 'number' ? Math.max(0, Math.min(1, this.state.effectiveT)) : 0.5;
+    const amp4 = amp0 * Math.sqrt(T);
+
+    for (let j = 0; j < this.wave4.count; j++) {
+      const x = x4_start + j * dx4;
+      const phase = (x - x2_start) * k - t * omega;
+      const val = amp4 * Math.sin(phase);
+      this.wave4.positions[j * 3 + 0] = x;
+      this.wave4.positions[j * 3 + 1] = val * Math.cos(theta2);
+      this.wave4.positions[j * 3 + 2] = val * Math.sin(theta2);
+    }
+    this.wave4.geo.attributes.position.needsUpdate = true;
+
+    const combStep4 = (x4_end - x4_start) / (this.comb4.count - 1);
+    for (let j = 0; j < this.comb4.count; j++) {
+      const x = x4_start + j * combStep4;
+      const phase = (x - x2_start) * k - t * omega;
+      const val = amp4 * Math.sin(phase);
+
+      const baseIdx = j * 6;
+      this.comb4.positions[baseIdx + 0] = x;
+      this.comb4.positions[baseIdx + 1] = 0;
+      this.comb4.positions[baseIdx + 2] = 0;
+      this.comb4.positions[baseIdx + 3] = x;
+      this.comb4.positions[baseIdx + 4] = val * Math.cos(theta2);
+      this.comb4.positions[baseIdx + 5] = val * Math.sin(theta2);
+    }
+    this.comb4.geo.attributes.position.needsUpdate = true;
+
+    // Update wave 4 color & visibility
+    const hex = this.state.effectiveHex || '#6000B9';
+    this.wave4.mat.color.set(hex);
+    this.wave4.mat.opacity = Math.max(0.15, T * 0.95);
+    this.comb4.mat.color.set(hex);
+    this.comb4.mat.opacity = Math.max(0.1, T * 0.65);
+  }
+
+  createCanvasSprite(text, borderColor) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 3;
+
+    if (ctx.roundRect) {
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 240, 48, 8);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.fillRect(8, 8, 240, 48);
+      ctx.strokeRect(8, 8, 240, 48);
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 20px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 128, 32);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    const spriteMat = new THREE.SpriteMaterial({ map: texture, depthTest: false });
+    const sprite = new THREE.Sprite(spriteMat);
+    sprite.scale.set(2.2, 0.55, 1.0);
+    return sprite;
+  }
+
+  buildLabels() {
+    const labelConfigs = [
+      { text: '光源 (Source)', x: -7.5, color: '#f8fafc' },
+      { text: '起偏片 P1', x: -3.2, color: '#38bdf8' },
+      { text: '雙折射膠帶', x: 0.5, color: '#10b981' },
+      { text: '快軸(Cyan) ⟂ 慢軸(Gold)', x: 2.35, color: '#c084fc' },
+      { text: '檢偏片 P2', x: 4.2, color: '#f43f5e' },
+      { text: '觀測屏幕', x: 7.8, color: '#fbbf24' }
+    ];
+
+    labelConfigs.forEach(cfg => {
+      const sprite = this.createCanvasSprite(cfg.text, cfg.color);
+      sprite.position.set(cfg.x, 2.3, 0);
+      this.scene.add(sprite);
+    });
+  }
+
+  update(state) {
+    this.state = state;
+
+    // Component rotations around optical axis X
+    this.p1RotatingGroup.rotation.x = state.theta1;
+    this.tapeRotatingGroup.rotation.x = state.thetaTape;
+    this.p2RotatingGroup.rotation.x = state.theta2;
+
+    const hex = state.effectiveHex || '#6000B9';
+    const T = typeof state.effectiveT === 'number' ? Math.max(0, Math.min(1, state.effectiveT)) : 0.5;
+
+    // Screen spot update
+    this.screenSpotMaterial.color.set(hex);
+    this.screenSpotMaterial.emissive.set(hex);
+    this.screenSpotMaterial.emissiveIntensity = T * 1.35;
+    this.screenSpotMaterial.opacity = Math.max(0.08, Math.min(1.0, T * 1.1));
+
+    // Output beam halo update
+    this.beam4Material.color.set(hex);
+    this.beam4Material.opacity = Math.max(0.04, T * 0.18);
+  }
+
+  setCameraPreset(mode, animate = true) {
+    this.activePreset = mode;
+    let targetPos, targetLook;
+
+    if (mode === 'axis') {
+      // 1. 完全隱藏觀測屏幕與立柱支架，保證光軸中心 100% 毫無遮擋！
+      if (this.screenGroup) this.screenGroup.visible = false;
+      if (this.screenMount) this.screenMount.visible = false;
+
+      // 2. 相機置於 x = 7.4 (觀測屏位置前方)，迎光直視光軸中心
+      targetPos = new THREE.Vector3(7.4, 0.001, 0.001);
+      targetLook = new THREE.Vector3(-1.0, 0, 0);
+    } else if (mode === 'side') {
+      if (this.screenGroup) this.screenGroup.visible = true;
+      if (this.screenMount) this.screenMount.visible = true;
+      targetPos = new THREE.Vector3(0.2, 1.2, 16.5);
+      targetLook = new THREE.Vector3(0.2, 0, 0);
+    } else {
+      // 'iso'
+      if (this.screenGroup) this.screenGroup.visible = true;
+      if (this.screenMount) this.screenMount.visible = true;
+      targetPos = new THREE.Vector3(8.5, 6.2, 12.5);
+      targetLook = new THREE.Vector3(0.2, 0, 0);
+    }
+
+    if (animate) {
+      this.animateCamera(targetPos, targetLook);
+    } else {
+      this.camera.position.copy(targetPos);
+      this.controls.target.copy(targetLook);
+      this.controls.update();
+    }
+  }
+
+  animateCamera(targetPos, targetLook) {
+    const startPos = this.camera.position.clone();
+    const startTarget = this.controls.target.clone();
+    const startTime = performance.now();
+    const duration = 600;
+
+    const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    const step = () => {
+      const elapsed = performance.now() - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      const ease = easeInOutCubic(progress);
+
+      this.camera.position.lerpVectors(startPos, targetPos, ease);
+      this.controls.target.lerpVectors(startTarget, targetLook, ease);
+      this.controls.update();
+
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      }
+    };
+    requestAnimationFrame(step);
+  }
+
+  togglePlay() {
+    this.isPaused = !this.isPaused;
+    return !this.isPaused;
+  }
+
+  step(direction) {
+    // 進入單格檢視時自動暫停連續動畫
+    this.isPaused = true;
+    this.time += direction * 0.04;
+    this.updateWaveforms(this.time);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  render(state) {
+    if (state && !this.state) {
+      this.update(state);
+    }
+
+    if (!this.isPaused) {
+      this.time += 0.035 * this.playbackSpeed;
+    }
+
+    this.controls.update();
+
+    // 更新連續 3D 光波傳播波形
+    this.updateWaveforms(this.time);
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  resize() {
+    const rect = this.container.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    this.width = rect.width;
+    this.height = rect.height;
+    this.camera.aspect = this.width / this.height;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(this.width, this.height);
+  }
+}
+
+// --- APP CONTROLLER ---
+const state = {
+  theta1: 0,
+  theta2: Math.PI / 2,
+  thetaTape: Math.PI / 4,
+  tapeOpdPerLayer: DEFAULT_TAPE_OPD_PER_LAYER,
+  activeLayers: 2,
+  lightMode: 'white',
+  monochromaticWavelength: 550,
+  sampleMode: 'staircase',
+  isRotatingAnalyzer: false,
+  autoRotateSpeed: 0.015,
+  hoveredElement: null,
+  effectiveHex: '#6000B9',
+  effectiveT: 0.52,
+  monoHex: '#00ff88'
+};
+
+let opticalBench = null;
+let sampleCtx = null;
+let spectrumCtx = null;
+let elements = {};
+
+function initDOM() {
+  elements.benchContainer = document.getElementById('threeBenchContainer');
+  elements.sampleCanvas = document.getElementById('sampleCanvas');
+  elements.spectrumCanvas = document.getElementById('spectrumCanvas');
+  elements.staircaseContainer = document.getElementById('staircaseContainer');
+  
+  elements.sliderP1 = document.getElementById('sliderP1');
+  elements.sliderP2 = document.getElementById('sliderP2');
+  elements.sliderTape = document.getElementById('sliderTape');
+  elements.sliderLayers = document.getElementById('sliderLayers');
+  elements.sliderOpd = document.getElementById('sliderOpd');
+  elements.sliderMonoWavelength = document.getElementById('sliderMonoWavelength');
+
+  elements.valP1 = document.getElementById('valP1');
+  elements.valP2 = document.getElementById('valP2');
+  elements.valTape = document.getElementById('valTape');
+  elements.valLayers = document.getElementById('valLayers');
+  elements.valOpd = document.getElementById('valOpd');
+  elements.valMonoWavelength = document.getElementById('valMonoWavelength');
+  elements.relativeAngleP1P2 = document.getElementById('relativeAngleP1P2');
+  elements.relativeAngleTape = document.getElementById('relativeAngleTape');
+
+  elements.colorPreview = document.getElementById('colorPreview');
+  elements.hexCode = document.getElementById('hexCode');
+  elements.transmissionPercent = document.getElementById('transmissionPercent');
+  elements.currentOpdDisplay = document.getElementById('currentOpdDisplay');
+  elements.destructiveWavelength = document.getElementById('destructiveWavelength');
+
+  elements.btnCrossed = document.getElementById('btnCrossed');
+  elements.btnParallel = document.getElementById('btnParallel');
+  elements.btnTape45 = document.getElementById('btnTape45');
+  elements.btnTape0 = document.getElementById('btnTape0');
+  elements.btnAutoRotate = document.getElementById('btnAutoRotate');
+  elements.btnSensitiveTint = document.getElementById('btnSensitiveTint');
+  elements.btnWhiteLight = document.getElementById('btnWhiteLight');
+  elements.btnMonoLight = document.getElementById('btnMonoLight');
+  elements.monoControlGroup = document.getElementById('monoControlGroup');
+
+  elements.btnViewIso = document.getElementById('btnViewIso');
+  elements.btnViewAxis = document.getElementById('btnViewAxis');
+  elements.btnViewSide = document.getElementById('btnViewSide');
+  elements.btnViewReset = document.getElementById('btnViewReset');
+
+  elements.btnStepBack = document.getElementById('btnStepBack');
+  elements.btnPlayPause = document.getElementById('btnPlayPause');
+  elements.btnStepForward = document.getElementById('btnStepForward');
+  elements.playbackStatusTag = document.getElementById('playbackStatusTag');
+
+  elements.tabStaircase = document.getElementById('tabStaircase');
+  elements.tabArt = document.getElementById('tabArt');
+}
+
+function bindEvents() {
+  elements.sliderP1.addEventListener('input', (e) => {
+    state.theta1 = (parseFloat(e.target.value) * Math.PI) / 180;
+    updateCalculations();
+  });
+  elements.sliderP2.addEventListener('input', (e) => {
+    state.theta2 = (parseFloat(e.target.value) * Math.PI) / 180;
+    updateCalculations();
+  });
+  elements.sliderTape.addEventListener('input', (e) => {
+    state.thetaTape = (parseFloat(e.target.value) * Math.PI) / 180;
+    updateCalculations();
+  });
+  elements.sliderLayers.addEventListener('input', (e) => {
+    state.activeLayers = parseInt(e.target.value, 10);
+    updateCalculations();
+  });
+  elements.sliderOpd.addEventListener('input', (e) => {
+    state.tapeOpdPerLayer = parseInt(e.target.value, 10);
+    updateCalculations();
+  });
+  elements.sliderMonoWavelength.addEventListener('input', (e) => {
+    state.monochromaticWavelength = parseInt(e.target.value, 10);
+    updateCalculations();
+  });
+
+  elements.btnCrossed.addEventListener('click', () => {
+    state.theta1 = 0;
+    state.theta2 = Math.PI / 2;
+    syncSliders();
+    updateCalculations();
+  });
+  elements.btnParallel.addEventListener('click', () => {
+    state.theta1 = 0;
+    state.theta2 = 0;
+    syncSliders();
+    updateCalculations();
+  });
+  elements.btnTape45.addEventListener('click', () => {
+    state.thetaTape = state.theta1 + Math.PI / 4;
+    syncSliders();
+    updateCalculations();
+  });
+  elements.btnTape0.addEventListener('click', () => {
+    state.thetaTape = state.theta1;
+    syncSliders();
+    updateCalculations();
+  });
+  elements.btnSensitiveTint.addEventListener('click', () => {
+    state.theta1 = 0;
+    state.theta2 = Math.PI / 2;
+    state.thetaTape = Math.PI / 4;
+    state.activeLayers = 2;
+    syncSliders();
+    updateCalculations();
+  });
+
+  elements.btnAutoRotate.addEventListener('click', () => {
+    state.isRotatingAnalyzer = !state.isRotatingAnalyzer;
+    elements.btnAutoRotate.classList.toggle('active', state.isRotatingAnalyzer);
+    elements.btnAutoRotate.innerHTML = state.isRotatingAnalyzer ? '⏸ 暫停旋轉' : '🔄 自動旋轉檢偏片';
+  });
+
+  elements.btnWhiteLight.addEventListener('click', () => {
+    state.lightMode = 'white';
+    elements.btnWhiteLight.classList.add('active');
+    elements.btnMonoLight.classList.remove('active');
+    elements.monoControlGroup.style.display = 'none';
+    updateCalculations();
+  });
+  elements.btnMonoLight.addEventListener('click', () => {
+    state.lightMode = 'mono';
+    elements.btnMonoLight.classList.add('active');
+    elements.btnWhiteLight.classList.remove('active');
+    elements.monoControlGroup.style.display = 'flex';
+    updateCalculations();
+  });
+
+  elements.tabStaircase.addEventListener('click', () => switchSampleMode('staircase'));
+  elements.tabArt.addEventListener('click', () => switchSampleMode('art'));
+
+  setup3DViewControls();
+  setupPlaybackControls();
+
+  window.addEventListener('resize', () => {
+    if (opticalBench) opticalBench.resize();
+    resizeSampleCanvas();
+    resizeSpectrumCanvas();
+    updateCalculations();
+  });
+}
+
+function switchSampleMode(mode) {
+  state.sampleMode = mode;
+  elements.tabStaircase.classList.toggle('active', mode === 'staircase');
+  elements.tabArt.classList.toggle('active', mode === 'art');
+
+  if (mode === 'staircase') {
+    elements.staircaseContainer.style.display = 'flex';
+    elements.sampleCanvas.style.display = 'none';
+  } else {
+    elements.staircaseContainer.style.display = 'none';
+    elements.sampleCanvas.style.display = 'block';
+    resizeSampleCanvas();
+  }
+  updateCalculations();
+}
+
+function syncSliders() {
+  const p1Deg = Math.round(((state.theta1 * 180 / Math.PI) % 360 + 360) % 360);
+  const p2Deg = Math.round(((state.theta2 * 180 / Math.PI) % 360 + 360) % 360);
+  const tapeDeg = Math.round(((state.thetaTape * 180 / Math.PI) % 360 + 360) % 360);
+
+  elements.sliderP1.value = p1Deg;
+  elements.sliderP2.value = p2Deg;
+  elements.sliderTape.value = tapeDeg;
+  elements.sliderLayers.value = state.activeLayers;
+  elements.sliderOpd.value = state.tapeOpdPerLayer;
+  elements.sliderMonoWavelength.value = state.monochromaticWavelength;
+}
+
+function setup3DViewControls() {
+  const updateActive = (btn) => {
+    [elements.btnViewIso, elements.btnViewAxis, elements.btnViewSide].forEach(b => {
+      if (b) b.classList.remove('active');
+    });
+    if (btn) btn.classList.add('active');
+  };
+
+  if (elements.btnViewIso) {
+    elements.btnViewIso.addEventListener('click', () => {
+      if (opticalBench) opticalBench.setCameraPreset('iso');
+      updateActive(elements.btnViewIso);
+    });
+  }
+  if (elements.btnViewAxis) {
+    elements.btnViewAxis.addEventListener('click', () => {
+      if (opticalBench) opticalBench.setCameraPreset('axis');
+      updateActive(elements.btnViewAxis);
+    });
+  }
+  if (elements.btnViewSide) {
+    elements.btnViewSide.addEventListener('click', () => {
+      if (opticalBench) opticalBench.setCameraPreset('side');
+      updateActive(elements.btnViewSide);
+    });
+  }
+  if (elements.btnViewReset) {
+    elements.btnViewReset.addEventListener('click', () => {
+      if (opticalBench) opticalBench.setCameraPreset('iso');
+      updateActive(elements.btnViewIso);
+    });
+  }
+}
+
+function setupPlaybackControls() {
+  if (elements.btnPlayPause) {
+    elements.btnPlayPause.addEventListener('click', () => {
+      if (!opticalBench) return;
+      const isPlaying = opticalBench.togglePlay();
+      elements.btnPlayPause.innerHTML = isPlaying ? '⏸️ 暫停' : '▶️ 播放';
+      elements.btnPlayPause.classList.toggle('active', !isPlaying);
+      if (elements.playbackStatusTag) {
+        elements.playbackStatusTag.textContent = isPlaying ? '60 FPS' : '已暫停';
+      }
+    });
+  }
+
+  if (elements.btnStepBack) {
+    elements.btnStepBack.addEventListener('click', () => {
+      if (!opticalBench) return;
+      opticalBench.step(-1);
+      if (elements.btnPlayPause) {
+        elements.btnPlayPause.innerHTML = '▶️ 播放';
+        elements.btnPlayPause.classList.add('active');
+      }
+      if (elements.playbackStatusTag) {
+        elements.playbackStatusTag.textContent = '單格後退';
+      }
+    });
+  }
+
+  if (elements.btnStepForward) {
+    elements.btnStepForward.addEventListener('click', () => {
+      if (!opticalBench) return;
+      opticalBench.step(1);
+      if (elements.btnPlayPause) {
+        elements.btnPlayPause.innerHTML = '▶️ 播放';
+        elements.btnPlayPause.classList.add('active');
+      }
+      if (elements.playbackStatusTag) {
+        elements.playbackStatusTag.textContent = '單格前進';
+      }
+    });
+  }
+}
+
+
+
+
+function resizeSampleCanvas() {
+  const rect = elements.sampleCanvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  elements.sampleCanvas.width = rect.width * dpr;
+  elements.sampleCanvas.height = rect.height * dpr;
+  sampleCtx.setTransform(1, 0, 0, 1, 0, 0);
+  sampleCtx.scale(dpr, dpr);
+}
+
+function resizeSpectrumCanvas() {
+  const rect = elements.spectrumCanvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  elements.spectrumCanvas.width = rect.width * dpr;
+  elements.spectrumCanvas.height = rect.height * dpr;
+  spectrumCtx.setTransform(1, 0, 0, 1, 0, 0);
+  spectrumCtx.scale(dpr, dpr);
+}
+
+function updateCalculations() {
+  const p1Deg = Math.round(((state.theta1 * 180 / Math.PI) % 360 + 360) % 360);
+  const p2Deg = Math.round(((state.theta2 * 180 / Math.PI) % 360 + 360) % 360);
+  const tapeDeg = Math.round(((state.thetaTape * 180 / Math.PI) % 360 + 360) % 360);
+  const alphaDeg = Math.round((((state.theta2 - state.theta1) * 180 / Math.PI) % 180 + 180) % 180);
+  const phiDeg = Math.round((((state.thetaTape - state.theta1) * 180 / Math.PI) % 180 + 180) % 180);
+
+  elements.valP1.textContent = `${p1Deg}°`;
+  elements.valP2.textContent = `${p2Deg}°`;
+  elements.valTape.textContent = `${tapeDeg}°`;
+  elements.valLayers.textContent = `${state.activeLayers} 層`;
+  elements.valOpd.textContent = `${state.tapeOpdPerLayer} nm`;
+  elements.valMonoWavelength.textContent = `${state.monochromaticWavelength} nm`;
+  elements.relativeAngleP1P2.textContent = `${alphaDeg}° (${alphaDeg === 90 ? '正交' : alphaDeg === 0 ? '平行' : '斜交'})`;
+  elements.relativeAngleTape.textContent = `${phiDeg}° (${phiDeg === 45 ? '最大效應' : phiDeg === 0 ? '消光位' : '一般'})`;
+
+  const totalOpd = state.activeLayers * state.tapeOpdPerLayer;
+  elements.currentOpdDisplay.textContent = `${totalOpd} nm`;
+
+  const monoRGB = pureWavelengthToRGB(state.monochromaticWavelength);
+  state.monoHex = `#${((1 << 24) + (monoRGB.r << 16) + (monoRGB.g << 8) + monoRGB.b).toString(16).slice(1)}`;
+
+  if (state.lightMode === 'white') {
+    const color = calculateInterferenceColor(totalOpd, state.theta1, state.theta2, state.thetaTape);
+    state.effectiveHex = color.hex;
+    state.effectiveT = (color.r * 0.299 + color.g * 0.587 + color.b * 0.114) / 255;
+  } else {
+    const monoRes = calculateMonochromaticResult(state.monochromaticWavelength, totalOpd, state.theta1, state.theta2, state.thetaTape);
+    state.effectiveHex = monoRes.hex;
+    state.effectiveT = monoRes.T;
+  }
+
+  elements.colorPreview.style.backgroundColor = state.effectiveHex;
+  elements.hexCode.textContent = state.effectiveHex.toUpperCase();
+  elements.transmissionPercent.textContent = `${(state.effectiveT * 100).toFixed(1)}%`;
+
+  let destrW = '無顯著相消';
+  if (totalOpd > 0) {
+    for (const m of [1, 2, 3, 4]) {
+      const lam = Math.round(totalOpd / m);
+      if (lam >= 380 && lam <= 740) {
+        destrW = `≈ ${lam} nm (m=${m})`;
+        break;
+      }
+    }
+  }
+  elements.destructiveWavelength.textContent = destrW;
+
+  renderStaircase();
+  if (state.sampleMode !== 'staircase') {
+    renderSampleCanvas();
+  }
+  renderSpectrumPlot(totalOpd);
+
+  if (opticalBench && typeof opticalBench.update === 'function') {
+    opticalBench.update(state);
+  }
+}
+
+function renderStaircase() {
+  const container = elements.staircaseContainer;
+  container.innerHTML = '';
+
+  for (let layer = 0; layer <= 7; layer++) {
+    const opd = layer * state.tapeOpdPerLayer;
+    let stepColor = null;
+
+    if (state.lightMode === 'white') {
+      stepColor = calculateInterferenceColor(opd, state.theta1, state.theta2, state.thetaTape);
+    } else {
+      stepColor = calculateMonochromaticResult(state.monochromaticWavelength, opd, state.theta1, state.theta2, state.thetaTape);
+    }
+
+    const stepDiv = document.createElement('div');
+    stepDiv.className = `stair-step ${layer === state.activeLayers ? 'selected' : ''}`;
+    stepDiv.style.backgroundColor = stepColor.hex;
+
+    stepDiv.innerHTML = `
+      <span class="stair-label">${layer}層</span>
+      <span class="stair-opd">${opd}nm</span>
+    `;
+
+    stepDiv.addEventListener('click', () => {
+      state.activeLayers = layer;
+      elements.sliderLayers.value = layer;
+      updateCalculations();
+    });
+
+    container.appendChild(stepDiv);
+  }
+}
+
+function renderSampleCanvas() {
+  const ctx = sampleCtx;
+  const rect = elements.sampleCanvas.getBoundingClientRect();
+  const w = rect.width;
+  const h = rect.height;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#0a0f1d';
+  ctx.fillRect(0, 0, w, h);
+
+  if (state.sampleMode === 'art') {
+    drawButterflyArt(ctx, w, h);
+  }
+}
+
+function drawButterflyArt(ctx, w, h) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const scale = Math.min(w, h) / 250;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  const butterflyParts = [
+    { layers: 2, angleOffset: Math.PI / 6, path: () => {
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.bezierCurveTo(30, -90, 110, -80, 95, -20);
+      ctx.bezierCurveTo(80, 20, 20, 10, 0, 5);
+      ctx.closePath();
+    }},
+    { layers: 2, angleOffset: -Math.PI / 6, path: () => {
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.bezierCurveTo(-30, -90, -110, -80, -95, -20);
+      ctx.bezierCurveTo(-80, 20, -20, 10, 0, 5);
+      ctx.closePath();
+    }},
+    { layers: 3, angleOffset: Math.PI / 3, path: () => {
+      ctx.beginPath();
+      ctx.moveTo(0, 5);
+      ctx.bezierCurveTo(30, 20, 85, 30, 65, 80);
+      ctx.bezierCurveTo(45, 105, 10, 60, 0, 25);
+      ctx.closePath();
+    }},
+    { layers: 3, angleOffset: -Math.PI / 3, path: () => {
+      ctx.beginPath();
+      ctx.moveTo(0, 5);
+      ctx.bezierCurveTo(-30, 20, -85, 30, -65, 80);
+      ctx.bezierCurveTo(-45, 105, -10, 60, 0, 25);
+      ctx.closePath();
+    }},
+    { layers: 4, angleOffset: 0, path: () => {
+      ctx.beginPath();
+      ctx.ellipse(48, -35, 16, 28, Math.PI / 5, 0, Math.PI * 2);
+    }},
+    { layers: 4, angleOffset: 0, path: () => {
+      ctx.beginPath();
+      ctx.ellipse(-48, -35, 16, 28, -Math.PI / 5, 0, Math.PI * 2);
+    }},
+    { layers: 1, angleOffset: Math.PI / 4, path: () => {
+      ctx.beginPath();
+      ctx.arc(42, 60, 12, 0, Math.PI * 2);
+      ctx.arc(-42, 60, 12, 0, Math.PI * 2);
+    }}
+  ];
+
+  butterflyParts.forEach(part => {
+    const opd = part.layers * state.tapeOpdPerLayer;
+    const tapeAngle = state.thetaTape + part.angleOffset;
+    let colorObj = null;
+
+    if (state.lightMode === 'white') {
+      colorObj = calculateInterferenceColor(opd, state.theta1, state.theta2, tapeAngle);
+    } else {
+      colorObj = calculateMonochromaticResult(state.monochromaticWavelength, opd, state.theta1, state.theta2, tapeAngle);
+    }
+
+    ctx.save();
+    part.path();
+    ctx.fillStyle = colorObj.hex;
+    ctx.shadowColor = colorObj.hex;
+    ctx.shadowBlur = 6;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  ctx.fillStyle = '#0f172a';
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(0, 5, 6, 40, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, -30);
+  ctx.quadraticCurveTo(15, -60, 28, -65);
+  ctx.moveTo(0, -30);
+  ctx.quadraticCurveTo(-15, -60, -28, -65);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+
+
+function renderSpectrumPlot(totalOpd) {
+  const ctx = spectrumCtx;
+  const rect = elements.spectrumCanvas.getBoundingClientRect();
+  const w = rect.width;
+  const h = rect.height;
+
+  ctx.clearRect(0, 0, w, h);
+
+  const padLeft = 40;
+  const padRight = 20;
+  const padTop = 20;
+  const padBottom = 32;
+
+  const plotW = w - padLeft - padRight;
+  const plotH = h - padTop - padBottom;
+
+  const spectrumGrad = ctx.createLinearGradient(padLeft, 0, padLeft + plotW, 0);
+  for (let wl = 380; wl <= 740; wl += 30) {
+    const frac = (wl - 380) / (740 - 380);
+    const rgb = pureWavelengthToRGB(wl);
+    spectrumGrad.addColorStop(frac, `rgb(${rgb.r},${rgb.g},${rgb.b})`);
+  }
+  ctx.fillStyle = spectrumGrad;
+  ctx.globalAlpha = 0.22;
+  ctx.fillRect(padLeft, padTop, plotW, plotH);
+  ctx.globalAlpha = 1.0;
+
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1;
+
+  [0, 0.5, 1.0].forEach(p => {
+    const y = padTop + plotH * (1 - p);
+    ctx.beginPath();
+    ctx.moveTo(padLeft, y);
+    ctx.lineTo(padLeft + plotW, y);
+    ctx.stroke();
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${Math.round(p * 100)}%`, padLeft - 6, y + 3);
+  });
+
+  [400, 500, 600, 700].forEach(wl => {
+    const x = padLeft + ((wl - 380) / (740 - 380)) * plotW;
+    ctx.beginPath();
+    ctx.moveTo(x, padTop);
+    ctx.lineTo(x, padTop + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${wl}nm`, x, padTop + plotH + 16);
+  });
+
+  ctx.beginPath();
+  let first = true;
+  for (let wl = 380; wl <= 740; wl += 4) {
+    const T = calculateTransmission(wl, totalOpd, state.theta1, state.theta2, state.thetaTape);
+    const x = padLeft + ((wl - 380) / (740 - 380)) * plotW;
+    const y = padTop + plotH * (1 - T);
+
+    if (first) {
+      ctx.moveTo(x, y);
+      first = false;
+    } else {
+      ctx.lineTo(x, y);
+    }
+  }
+
+  ctx.save();
+  ctx.strokeStyle = state.effectiveHex || '#38bdf8';
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = state.effectiveHex || '#38bdf8';
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.restore();
+
+  if (state.lightMode === 'mono') {
+    const monoX = padLeft + ((state.monochromaticWavelength - 380) / (740 - 380)) * plotW;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(monoX, padTop);
+    ctx.lineTo(monoX, padTop + plotH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const monoT = calculateTransmission(state.monochromaticWavelength, totalOpd, state.theta1, state.theta2, state.thetaTape);
+    const monoY = padTop + plotH * (1 - monoT);
+    ctx.fillStyle = state.monoHex;
+    ctx.beginPath();
+    ctx.arc(monoX, monoY, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(padLeft, padTop, plotW, plotH);
+}
+
+function animationLoop() {
+  if (state.isRotatingAnalyzer) {
+    state.theta2 = (state.theta2 + state.autoRotateSpeed) % (Math.PI * 2);
+    syncSliders();
+    updateCalculations();
+  }
+
+  if (opticalBench) {
+    opticalBench.render(state);
+  }
+
+  requestAnimationFrame(animationLoop);
+}
+
+function initKaTeX() {
+  const tryRender = () => {
+    if (typeof renderMathInElement === 'function') {
+      renderMathInElement(document.body, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false }
+        ],
+        throwOnError: false
+      });
+      return true;
+    }
+    return false;
+  };
+
+  if (!tryRender()) {
+    window.addEventListener('load', () => {
+      if (!tryRender()) {
+        setTimeout(tryRender, 300);
+      }
+    });
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  initDOM();
+  sampleCtx = elements.sampleCanvas.getContext('2d');
+  spectrumCtx = elements.spectrumCanvas.getContext('2d');
+  opticalBench = new OpticalBench3D(elements.benchContainer);
+
+  bindEvents();
+  updateCalculations();
+  initKaTeX();
+  requestAnimationFrame(animationLoop);
+});
+</script>
+</body>
+</html>
