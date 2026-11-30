@@ -1075,10 +1075,10 @@
         this.tapeHolder.add(this.tapeRotating);
         this.scene.add(this.tapeHolder);
 
-        // 4. 檢偏器 P2 (拉開距離至 X = 4.8)
-        this.p2Mount = this.createMount(4.8);
+        // 4. 檢偏器 P2 (拉開距離至 X = 6.0)
+        this.p2Mount = this.createMount(6.0);
         this.p2Group = new THREE.Group();
-        this.p2Group.position.set(4.8, 0, 0);
+        this.p2Group.position.set(6.0, 0, 0);
 
         const p2Ring = new THREE.Mesh(ringGeo, ringMat);
         this.p2Group.add(p2Ring);
@@ -1212,7 +1212,7 @@
           { text: '白光源', x: -7.2, color: '#f8fafc' },
           { text: '起偏器 P1', x: -4.0, color: '#38bdf8' },
           { text: '雙折射膠帶', x: -0.5, color: '#10b981' },
-          { text: '檢偏器 P2', x: 4.8, color: '#f43f5e' },
+          { text: '檢偏器 P2', x: 6.0, color: '#f43f5e' },
           { text: '顯色屏幕', x: 10.2, color: '#e879f9' }
         ];
 
@@ -1526,7 +1526,7 @@
           targetFov = 16;
           this.controls.minDistance = 1.0;
           this.controls.maxDistance = 60;
-          targetPos = new THREE.Vector3(8.5, 0.001, 0.001);
+          targetPos = new THREE.Vector3(9.5, 0.001, 0.001);
           targetLook = new THREE.Vector3(0.0, 0, 0);
         } else {
           if (this.screenGroup) this.screenGroup.visible = true;
@@ -1620,7 +1620,7 @@
         const x_tape_in = this.tapeInX !== undefined ? this.tapeInX : -1.4;
         const x_tape_out = this.tapeOutX !== undefined ? this.tapeOutX : 0.4;
         const d_tape = x_tape_out - x_tape_in;
-        const p2_x = 4.8;
+        const p2_x = 6.0;
 
         // 段落 1: 入射自然白光 (-6.8 -> -4.0)
         const x1_s = -6.8, x1_e = -4.0;
@@ -1936,8 +1936,8 @@
           this.updateWaves(this.time);
         }
 
-        // 從檢偏器後方觀看時 (camera.x > 4.8)，隱藏光波進入膠帶時的投影虛線與箭頭
-        const showTapeEntranceProj = state.showWaves && (this.camera.position.x <= 4.8);
+        // 從檢偏器後方觀看時 (camera.x > 6.0)，隱藏光波進入膠帶時的投影虛線與箭頭
+        const showTapeEntranceProj = state.showWaves && (this.camera.position.x <= 6.0);
         if (this.projTapeFastArrow && this.projTapeFastArrow.group) {
           this.projTapeFastArrow.group.visible = showTapeEntranceProj && this.projTapeFastArrow.group.visible;
         }
