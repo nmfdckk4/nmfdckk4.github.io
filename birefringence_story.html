@@ -1,0 +1,2224 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>偏振與雙折射干涉：白光顯色原理</title>
+  <!-- Three.js and OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-dark: #070d19;
+      --card-bg: rgba(15, 23, 42, 0.85);
+      --card-border: rgba(56, 189, 248, 0.22);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-gold: #fbbf24;
+      --accent-pink: #f43f5e;
+      --accent-green: #10b981;
+      --accent-purple: #c084fc;
+      --accent-emerald: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 頂部導覽標頭 */
+    header {
+      padding: 12px 20px;
+      background: rgba(11, 19, 38, 0.95);
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-title h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #38bdf8, #c084fc, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-title .badge {
+      font-size: 0.75rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-cyan);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .story-progress {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      flex-wrap: wrap;
+    }
+
+    .step-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .step-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .step-btn.active {
+      color: #0f172a;
+      background: var(--accent-cyan);
+      font-weight: 700;
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+
+    /* 主要容器 */
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    @media (max-width: 1024px) {
+      body {
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+      }
+      main {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+      .viewport-container {
+        min-height: 480px;
+      }
+    }
+
+    /* 3D 視圖區 */
+    .viewport-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      background: radial-gradient(circle at 50% 50%, #0d1a33 0%, #070d19 100%);
+      overflow: hidden;
+    }
+
+    #webglCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 懸浮控制層 */
+    .canvas-overlay-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      gap: 8px;
+      z-index: 5;
+      flex-wrap: wrap;
+    }
+
+    .overlay-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .overlay-btn:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .overlay-btn.active {
+      background: var(--accent-cyan);
+      color: #0f172a;
+      font-weight: 700;
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+    }
+
+    .overlay-btn.purple-active.active {
+      background: #c084fc;
+      color: #0f172a;
+      border-color: #c084fc;
+      box-shadow: 0 0 10px rgba(192, 132, 252, 0.5);
+    }
+
+    .canvas-overlay-bottom {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 5;
+      pointer-events: none;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .playback-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(8px);
+    }
+
+    .status-badge {
+      font-size: 0.75rem;
+      color: var(--accent-cyan);
+      font-family: monospace;
+      padding: 2px 6px;
+      background: rgba(56, 189, 248, 0.1);
+      border-radius: 4px;
+    }
+
+    .wave-mode-switch {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 4px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(8px);
+      flex-wrap: wrap;
+    }
+
+    /* 故事引導橫幅 (置頂提示) */
+    .story-banner {
+      position: absolute;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 10px 18px;
+      border-radius: 12px;
+      max-width: 720px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(10px);
+      z-index: 5;
+      transition: all 0.3s ease;
+    }
+
+    .story-banner h3 {
+      font-size: 0.95rem;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .story-banner p {
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    /* 右側面板：色彩探索與操作 */
+    .sidebar {
+      background: rgba(11, 19, 38, 0.94);
+      border-left: 1px solid var(--card-border);
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      backdrop-filter: blur(12px);
+    }
+
+    .panel-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-card h2 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 6px;
+    }
+
+    /* 成果顯色預覽區 */
+    .result-display {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.4);
+    }
+
+    .color-swatch-box {
+      width: 100%;
+      height: 80px;
+      border-radius: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6), 0 0 20px var(--glow-color, rgba(56, 189, 248, 0.3));
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .color-swatch-text {
+      font-size: 1.1rem;
+      font-weight: 800;
+      font-family: monospace;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8), 0 0 10px rgba(0, 0, 0, 0.8);
+      background: rgba(0, 0, 0, 0.4);
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+
+    .transmission-bar-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 80%;
+      background: linear-gradient(90deg, #38bdf8, #c084fc);
+      border-radius: 999px;
+      transition: width 0.15s ease;
+    }
+
+    /* 各色光干涉程度直條圖 */
+    .spectrum-bars {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      height: 65px;
+      padding: 4px 6px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 6px;
+      gap: 4px;
+    }
+
+    .color-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .color-col .col-bar {
+      width: 100%;
+      border-radius: 3px 3px 0 0;
+      transition: height 0.15s ease;
+      min-height: 2px;
+    }
+
+    .color-col .col-name {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* 互動控制滑桿 */
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-main);
+    }
+
+    .control-label span:last-child {
+      color: var(--accent-cyan);
+      font-weight: 700;
+      font-family: monospace;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      outline: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* 膠帶層數快捷按鈕 */
+    .layer-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .layer-btn {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      padding: 6px 0;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .layer-btn:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .layer-btn.active {
+      background: var(--accent-cyan);
+      color: #0f172a;
+      border-color: var(--accent-cyan);
+      font-weight: 700;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+    }
+
+    /* 圖例標籤 */
+    .legend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="header-title">
+      <h1>偏振與雙折射：白光顯色原理</h1>
+      <span class="badge">直觀動畫版</span>
+    </div>
+
+    <!-- 故事步驟引導切換 -->
+    <div class="story-progress">
+      <button class="step-btn active" data-step="1">1. 線偏振化</button>
+      <button class="step-btn" data-step="2">2. 膠帶快慢軸傳播</button>
+      <button class="step-btn" data-step="3">3. 檢偏器投影與干涉</button>
+      <button class="step-btn" data-step="4">4. 白光顯色</button>
+      <button class="step-btn" data-step="all">🔍 自由探索</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 3D 視覺畫布區 -->
+    <div class="viewport-container">
+      <div id="webglCanvas"></div>
+
+      <!-- 頂部視角與光波控制 -->
+      <div class="canvas-overlay-top">
+        <button id="btnViewIso" class="overlay-btn active" title="斜視角立體透視">📐 立體斜角</button>
+        <button id="btnViewAxis" class="overlay-btn" title="迎面羅盤正視角（望遠清晰看偏振夾角與向量投影）">🧭 迎面羅盤正視</button>
+        <button id="btnViewScreen" class="overlay-btn" title="正面直視觀測屏幕顯色光斑">📺 屏幕正視</button>
+        <button id="btnViewSide" class="overlay-btn" title="側面俯瞰光路結構">↔️ 側面觀察</button>
+        <button id="btnToggleResultant" class="overlay-btn purple-active active" title="切換是否顯示紫色合成空間波與電場梳">🟣 合成波:
+          顯示</button>
+        <button id="btnToggleWaves" class="overlay-btn active" title="切換所有光波振動顯示">🌊 全波形</button>
+      </div>
+
+      <!-- 故事步驟重點提示橫幅 -->
+      <div id="storyBanner" class="story-banner">
+        <h3 id="bannerTitle">💡 步驟 1：白光通過起偏器變為線偏振光</h3>
+        <p id="bannerDesc">自然白光包含各個方向的電場振動。通過起偏器 (P1) 後，只允許平行於透振方向的單一方向振動通過，形成整齊的線偏振光。</p>
+      </div>
+
+      <!-- 底部播放與光波切換列 -->
+      <div class="canvas-overlay-bottom">
+        <div class="playback-bar">
+          <button id="btnPlayPause" class="overlay-btn" style="padding: 4px 8px;">⏸️ 暫停</button>
+          <button id="btnSpeedCycle" class="overlay-btn" style="padding: 4px 8px;">⚡ 速度: 1×</button>
+          <span id="fpsTag" class="status-badge">動畫傳播中</span>
+        </div>
+
+        <div class="wave-mode-switch">
+          <span style="font-size: 0.75rem; color: var(--text-muted);">光波模式:</span>
+          <button id="btnModeWhite" class="overlay-btn active" style="padding: 4px 8px;">🌈 複合白光</button>
+          <button id="btnModeRed" class="overlay-btn" style="padding: 4px 8px; color:#f87171;">🔴 紅光 (650nm)</button>
+          <button id="btnModeGreen" class="overlay-btn" style="padding: 4px 8px; color:#4ade80;">🟢 綠光 (530nm)</button>
+          <button id="btnModeBlue" class="overlay-btn" style="padding: 4px 8px; color:#60a5fa;">🔵 藍光 (450nm)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右側：顯色結果與互動調整 -->
+    <aside class="sidebar">
+      <!-- 成果顯色預覽 -->
+      <div class="panel-card">
+        <h2>✨ 最終呈現色彩</h2>
+        <div class="result-display">
+          <div id="colorSwatch" class="color-swatch-box">
+            <span id="colorHex" class="color-swatch-text">#E5A4FF</span>
+          </div>
+
+          <div class="transmission-bar-wrap">
+            <div class="bar-label">
+              <span>綜合光穿透率</span>
+              <span id="transmissionVal">65%</span>
+            </div>
+            <div class="bar-track">
+              <div id="transmissionFill" class="bar-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 三原色光干涉程度直方圖 -->
+        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
+          各波長在檢偏器處的干涉穿透比例：
+        </div>
+        <div class="spectrum-bars">
+          <div class="color-col">
+            <div id="barRed" class="col-bar" style="background: #ef4444; height: 85%;"></div>
+            <span class="col-name">紅光</span>
+          </div>
+          <div class="color-col">
+            <div id="barYellow" class="col-bar" style="background: #eab308; height: 60%;"></div>
+            <span class="col-name">黃光</span>
+          </div>
+          <div class="color-col">
+            <div id="barGreen" class="col-bar" style="background: #22c55e; height: 35%;"></div>
+            <span class="col-name">綠光</span>
+          </div>
+          <div class="color-col">
+            <div id="barCyan" class="col-bar" style="background: #06b6d4; height: 50%;"></div>
+            <span class="col-name">青光</span>
+          </div>
+          <div class="color-col">
+            <div id="barBlue" class="col-bar" style="background: #3b82f6; height: 80%;"></div>
+            <span class="col-name">藍光</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 快速實驗調整 -->
+      <div class="panel-card">
+        <h2>🎛️ 參數調整 (無繁複公式)</h2>
+
+        <!-- 膠帶層數 -->
+        <div class="control-row">
+          <div class="control-label">
+            <span>膠帶厚度 / 層數</span>
+            <span id="layerVal">1 層 (厚度 1.8)</span>
+          </div>
+          <div class="layer-buttons">
+            <button class="layer-btn active" data-layer="1">1 層</button>
+            <button class="layer-btn" data-layer="2">2 層</button>
+            <button class="layer-btn" data-layer="3">3 層</button>
+            <button class="layer-btn" data-layer="4">4 層</button>
+          </div>
+        </div>
+
+        <!-- 單層膠帶波程差滑桿 -->
+        <div class="control-row" style="margin-top: 6px;">
+          <div class="control-label">
+            <span>單層膠帶光程差 (OPD)</span>
+            <span id="opdVal">280 nm</span>
+          </div>
+          <input type="range" id="sliderOpd" min="100" max="600" value="280" step="10">
+        </div>
+
+        <!-- 膠帶快慢軸旋轉 -->
+        <div class="control-row" style="margin-top: 6px;">
+          <div class="control-label">
+            <span>膠帶角度 (快/慢軸方向)</span>
+            <span id="angleTapeVal">45°</span>
+          </div>
+          <input type="range" id="sliderTape" min="0" max="180" value="45" step="1">
+        </div>
+
+        <!-- 檢偏器旋轉 -->
+        <div class="control-row">
+          <div class="control-label">
+            <span>檢偏器 P2 旋轉角度</span>
+            <span id="angleP2Val">90° (正交)</span>
+          </div>
+          <input type="range" id="sliderP2" min="0" max="180" value="90" step="1">
+        </div>
+
+        <!-- 起偏器旋轉 -->
+        <div class="control-row">
+          <div class="control-label">
+            <span>起偏器 P1 旋轉角度</span>
+            <span id="angleP1Val">0° (垂直)</span>
+          </div>
+          <input type="range" id="sliderP1" min="0" max="180" value="0" step="1">
+        </div>
+      </div>
+
+      <!-- 視覺圖例 -->
+      <div class="panel-card">
+        <h2>📖 光波與分量圖例對照</h2>
+        <div class="legend-list">
+          <div class="legend-item">
+            <div class="legend-color" style="background: #38bdf8;"></div>
+            <span><b>天藍線</b>：起偏後線偏振光 (沿 P1 方向)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #10b981;"></div>
+            <span><b>翡翠綠線/綠指針</b>：膠帶「快軸」光波與檢偏器投影分量</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #f59e0b;"></div>
+            <span><b>金色線/金指針</b>：膠帶「慢軸」光波與檢偏器投影分量</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #c084fc;"></div>
+            <span><b>紫色線</b>：兩軸疊加之合成橢圓偏振光 (可按鈕切換)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #e879f9;"></div>
+            <span><b>後續出射波與屏幕光斑</b>：兩投影分量干涉後穿透之特定波長顯色光</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // --- 光學物理計算模組 (CIE 1931 & 瓊斯干涉穿透) ---
+    function gaussian(x, mu, sigma1, sigma2) {
+      const d = x - mu;
+      const s = d < 0 ? sigma1 : sigma2;
+      return Math.exp(-0.5 * (d / s) * (d / s));
+    }
+
+    function wavelengthToXYZ(lambda) {
+      const x = 1.056 * gaussian(lambda, 599.8, 37.9, 31.0)
+        + 0.362 * gaussian(lambda, 442.0, 16.0, 26.7)
+        - 0.065 * gaussian(lambda, 501.1, 20.4, 26.2);
+      const y = 0.821 * gaussian(lambda, 568.8, 46.9, 40.5)
+        + 0.286 * gaussian(lambda, 530.9, 16.3, 31.1);
+      const z = 1.217 * gaussian(lambda, 437.0, 11.8, 36.0)
+        + 0.681 * gaussian(lambda, 459.0, 26.0, 13.8);
+      return { x: Math.max(0, x), y: Math.max(0, y), z: Math.max(0, z) };
+    }
+
+    function xyzToSRGB(X, Y, Z) {
+      let r = 3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z;
+      let g = -0.9692660 * X + 1.8760108 * Y + 0.0415560 * Z;
+      let b = 0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z;
+
+      const gamma = (c) => {
+        c = Math.max(0, Math.min(1, c));
+        return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1.0 / 2.4) - 0.055;
+      };
+
+      return {
+        r: Math.round(gamma(r) * 255),
+        g: Math.round(gamma(g) * 255),
+        b: Math.round(gamma(b) * 255)
+      };
+    }
+
+    let whiteYNorm = null;
+    function getWhiteYNorm() {
+      if (whiteYNorm !== null) return whiteYNorm;
+      let Y = 0;
+      for (let lambda = 380; lambda <= 740; lambda += 5) {
+        Y += wavelengthToXYZ(lambda).y;
+      }
+      whiteYNorm = Y;
+      return whiteYNorm;
+    }
+
+    function calculateTransmission(wavelength, opd, theta1, theta2, thetaTape) {
+      if (wavelength <= 0) return 0;
+      const alpha = theta2 - theta1;
+      const phi = thetaTape - theta1;
+      const delta = (2 * Math.PI * opd) / wavelength;
+      const halfDelta = delta / 2;
+      const term1 = Math.cos(alpha) * Math.cos(halfDelta);
+      const term2 = Math.sin(halfDelta) * Math.cos(2 * phi - alpha);
+      const T = term1 * term1 + term2 * term2;
+      return Math.max(0, Math.min(1, T));
+    }
+
+    function calculateInterferenceColor(opd, theta1, theta2, thetaTape) {
+      let X = 0, Y = 0, Z = 0;
+      for (let lambda = 380; lambda <= 740; lambda += 5) {
+        const T = calculateTransmission(lambda, opd, theta1, theta2, thetaTape);
+        const xyz = wavelengthToXYZ(lambda);
+        X += T * xyz.x;
+        Y += T * xyz.y;
+        Z += T * xyz.z;
+      }
+      const norm = getWhiteYNorm();
+      X /= norm; Y /= norm; Z /= norm;
+      const rgb = xyzToSRGB(X, Y, Z);
+      const hex = `#${((1 << 24) + (rgb.r << 16) + (rgb.g << 8) + rgb.b).toString(16).slice(1)}`;
+      return { r: rgb.r, g: rgb.g, b: rgb.b, hex, Y };
+    }
+
+    // --- 應用程式狀態 ---
+    const state = {
+      theta1: 0,                   // P1 起偏角 (0 rad = 垂直)
+      thetaTape: Math.PI / 4,      // 膠帶慢軸 (45° = π/4)
+      theta2: Math.PI / 2,         // P2 檢偏角 (90° = 正交)
+      layers: 1,
+      opdPerLayer: 280,            // 280 nm
+      currentStep: '1',            // 1, 2, 3, 4, all
+      showWaves: true,
+      showResultant: true,         // 是否顯示合成空間波
+      lightMode: 'white',          // 'white', 'red', 'green', 'blue'
+      selectedWavelength: 550,     // nm
+      playbackSpeed: 1.0,
+      isPaused: false
+    };
+
+    // 故事敘述內容
+    const storySteps = {
+      '1': {
+        title: '💡 步驟 1：白光通過起偏器變為線偏振光',
+        desc: '自然白光包含各個方向的電場振動。通過起偏器 (P1) 後，只允許平行於透振方向的單一方向振動通過，形成整齊的線偏振光。',
+        cam: 'iso'
+      },
+      '2': {
+        title: '💎 步驟 2：進入具厚度膠帶，快慢軸不同速度傳播',
+        desc: '膠帶呈現具體長方體厚度（快慢軸位於中心面）。光波進入膠帶後分解為翡翠綠快軸波與金色慢軸波：慢軸折射率大、光速慢、波長被壓縮；快軸折射率小、光速較快，穿越長方體厚度後產生了實質的光程差與相位延遲！',
+        cam: 'iso'
+      },
+      '3': {
+        title: '🎯 步驟 3：在檢偏器處投影為同向分量並發生干涉',
+        desc: '膠帶與檢偏器拉開更舒適的觀察距離。抵達檢偏器時，快軸與慢軸光電場各自投影到檢偏軸方向（翡翠綠與金色分量指針），兩分量在檢偏方向上直接干涉疊加，決定了通過檢偏器的光波振幅與顏色！',
+        cam: 'axis'
+      },
+      '4': {
+        title: '🌈 步驟 4：不同波長相位差各異，白光呈現繽紛色彩！',
+        desc: '因為相位差 δ = 2π·Δn·d / λ 與波長成反比，某些顏色（如藍光）發生建設性干涉而增強，另一些（如紅光）破壞性干涉而被抵消，使白光呈現出鮮明互補色！',
+        cam: 'iso'
+      },
+      'all': {
+        title: '🔍 自由探索模式：隨意調整角度、厚度與觀察視角',
+        desc: '',
+        cam: null
+      }
+    };
+
+    // --- 3D 場景建置 (Three.js) ---
+    class OpticalBenchStory {
+      constructor(container) {
+        this.container = container;
+        this.time = 0;
+        this.activePreset = 'iso';
+        this.baseTapeThickness = 1.8; // 1層時的厚度
+
+        this.initScene();
+        this.buildRail();
+        this.buildComponents();
+        this.buildWaveMeshes();
+        this.buildProjectionVectors();
+        this.setTapeLayers(state.layers);
+        this.setCameraPreset('iso', false);
+      }
+
+      initScene() {
+        const rect = this.container.getBoundingClientRect();
+        this.width = rect.width || window.innerWidth;
+        this.height = rect.height || (window.innerHeight - 58);
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x070d19);
+
+        this.camera = new THREE.PerspectiveCamera(40, this.width / this.height, 0.1, 200);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        this.renderer.setSize(this.width, this.height);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.container.appendChild(this.renderer.domElement);
+
+        this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.08;
+        this.controls.minDistance = 0.5;
+        this.controls.maxDistance = 60;
+        this.controls.maxPolarAngle = Math.PI / 2 + 0.15;
+        this.controls.target.set(0, 0, 0);
+
+        // 柔和光照
+        const amb = new THREE.AmbientLight(0xffffff, 0.7);
+        this.scene.add(amb);
+
+        const dir1 = new THREE.DirectionalLight(0xe2e8f0, 0.85);
+        dir1.position.set(10, 15, 12);
+        this.scene.add(dir1);
+
+        const dir2 = new THREE.DirectionalLight(0x38bdf8, 0.4);
+        dir2.position.set(-10, -5, -8);
+        this.scene.add(dir2);
+      }
+
+      buildRail() {
+        // 光學滑軌底座 (長度 18，沿 X 軸)
+        const railGeo = new THREE.BoxGeometry(20, 0.28, 1.4);
+        const railMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 });
+        const rail = new THREE.Mesh(railGeo, railMat);
+        rail.position.set(0.5, -1.9, 0);
+        this.scene.add(rail);
+
+        // 刻度光條
+        const trackGeo = new THREE.BoxGeometry(17.6, 0.05, 0.15);
+        const trackMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, opacity: 0.6, transparent: true });
+        const track = new THREE.Mesh(trackGeo, trackMat);
+        track.position.set(0.5, -1.74, 0);
+        this.scene.add(track);
+      }
+
+      createMount(x) {
+        const group = new THREE.Group();
+        group.position.set(x, 0, 0);
+
+        const sliderGeo = new THREE.BoxGeometry(1.1, 0.35, 1.6);
+        const sliderMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+        const slider = new THREE.Mesh(sliderGeo, sliderMat);
+        slider.position.y = -1.72;
+        group.add(slider);
+
+        const postGeo = new THREE.CylinderGeometry(0.12, 0.12, 1.8, 16);
+        const postMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.9, roughness: 0.2 });
+        const post = new THREE.Mesh(postGeo, postMat);
+        post.position.y = -0.9;
+        group.add(post);
+
+        this.scene.add(group);
+        return group;
+      }
+
+      createDoubleArrow(length, thickness, color) {
+        const group = new THREE.Group();
+        const barGeo = new THREE.CylinderGeometry(thickness, thickness, length - thickness * 4, 16);
+        const barMat = new THREE.MeshStandardMaterial({
+          color: color,
+          emissive: color,
+          emissiveIntensity: 0.9,
+          roughness: 0.2
+        });
+        const bar = new THREE.Mesh(barGeo, barMat);
+        group.add(bar);
+
+        const coneGeo = new THREE.ConeGeometry(thickness * 2.4, thickness * 4.5, 16);
+        const topCone = new THREE.Mesh(coneGeo, barMat);
+        topCone.position.y = length / 2 - thickness * 2.25;
+        group.add(topCone);
+
+        const botCone = new THREE.Mesh(coneGeo, barMat);
+        botCone.position.y = -length / 2 + thickness * 2.25;
+        botCone.rotation.z = Math.PI;
+        group.add(botCone);
+
+        return group;
+      }
+
+      // 單向動態向量針 (箭身與箭頭分離，保持等粗桿身與固定頭部長度，清晰展示箭身)
+      createSingleVectorArrow(color, thickness = 0.024) {
+        const group = new THREE.Group();
+        const headLen = 0.14;
+        const headRadius = thickness * 2.4;
+
+        // 單位長度桿身 (高 1.0，原點在底端)
+        const barGeo = new THREE.CylinderGeometry(thickness, thickness, 1.0, 16);
+        barGeo.translate(0, 0.5, 0);
+        const barMat = new THREE.MeshStandardMaterial({
+          color: color,
+          emissive: color,
+          emissiveIntensity: 0.95,
+          roughness: 0.15
+        });
+        const bar = new THREE.Mesh(barGeo, barMat);
+        group.add(bar);
+
+        // 錐形箭頭 (高 headLen，頂點向上)
+        const coneGeo = new THREE.ConeGeometry(headRadius, headLen, 16);
+        coneGeo.translate(0, -headLen / 2, 0);
+        const cone = new THREE.Mesh(coneGeo, barMat);
+        group.add(cone);
+
+        this.scene.add(group);
+        return { group, bar, cone, color, thickness, headLen };
+      }
+
+      updateVectorArrow(arrowObj, originX, originY, originZ, vecX, vecY, vecZ) {
+        const len = Math.sqrt(vecY * vecY + vecZ * vecZ);
+        if (len < 0.02) {
+          arrowObj.group.visible = false;
+          return;
+        }
+        arrowObj.group.visible = true;
+        arrowObj.group.position.set(originX, originY, originZ);
+
+        const angle = Math.atan2(vecZ, vecY);
+        arrowObj.group.rotation.x = angle;
+        arrowObj.group.rotation.y = 0;
+        arrowObj.group.rotation.z = 0;
+
+        const headLen = arrowObj.headLen;
+        const shaftLen = Math.max(0.001, len - headLen);
+
+        arrowObj.bar.scale.set(1, shaftLen, 1);
+        arrowObj.cone.position.set(0, len, 0);
+      }
+
+      buildComponents() {
+        // 1. 光源 (X = -7.2)
+        this.createMount(-7.2);
+        const lampGeo = new THREE.CylinderGeometry(0.9, 0.9, 0.7, 32);
+        lampGeo.rotateZ(Math.PI / 2);
+        const lampMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+        const lamp = new THREE.Mesh(lampGeo, lampMat);
+        lamp.position.set(-7.2, 0, 0);
+        this.scene.add(lamp);
+
+        const bulbGeo = new THREE.SphereGeometry(0.5, 32, 32);
+        const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const bulb = new THREE.Mesh(bulbGeo, bulbMat);
+        bulb.position.set(-6.85, 0, 0);
+        this.scene.add(bulb);
+
+        // 2. 起偏器 P1 (X = -4.0)
+        this.createMount(-4.0);
+        const p1Group = new THREE.Group();
+        p1Group.position.set(-4.0, 0, 0);
+
+        const ringGeo = new THREE.TorusGeometry(1.6, 0.12, 16, 48);
+        ringGeo.rotateY(Math.PI / 2);
+        const ringMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.25 });
+        p1Group.add(new THREE.Mesh(ringGeo, ringMat));
+
+        this.p1Rotating = new THREE.Group();
+        const p1DiscGeo = new THREE.CircleGeometry(1.48, 48);
+        p1DiscGeo.rotateY(Math.PI / 2);
+        const p1DiscMat = new THREE.MeshStandardMaterial({
+          color: 0x0284c7,
+          opacity: 0.38,
+          transparent: true,
+          side: THREE.DoubleSide
+        });
+        this.p1Rotating.add(new THREE.Mesh(p1DiscGeo, p1DiscMat));
+        // P1 透振軸指針 (天藍色)
+        this.p1Arrow = this.createDoubleArrow(2.8, 0.012, 0x38bdf8);
+        this.p1Rotating.add(this.p1Arrow);
+        p1Group.add(this.p1Rotating);
+        this.scene.add(p1Group);
+
+        // 3. 具厚度雙折射膠帶長方體 (中心固定於 X = -0.5)
+        this.tapeMount = this.createMount(-0.5);
+        this.tapeHolder = new THREE.Group();
+        this.tapeHolder.position.set(-0.5, 0, 0);
+
+        this.tapeRotating = new THREE.Group();
+
+        // 具厚度的半透明膠帶長方體
+        const tapeBoxGeo = new THREE.BoxGeometry(1.0, 2.7, 2.1);
+        this.tapeMat = new THREE.MeshStandardMaterial({
+          color: 0x0ea5e9,
+          opacity: 0.22,
+          transparent: true,
+          roughness: 0.1,
+          metalness: 0.05,
+          depthWrite: false
+        });
+        this.tapeMesh = new THREE.Mesh(tapeBoxGeo, this.tapeMat);
+        this.tapeRotating.add(this.tapeMesh);
+
+        // 膠帶邊框強化長方體輪廓
+        const edges = new THREE.EdgesGeometry(tapeBoxGeo);
+        this.tapeEdges = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.6
+        }));
+        this.tapeRotating.add(this.tapeEdges);
+
+        // 慢軸實體軸向指針 (深金琥珀色 0xb45309，置於光進入膠帶的邊界前表面)
+        this.slowArrow = this.createDoubleArrow(2.6, 0.035, 0xb45309);
+        this.slowArrow.position.x = -0.91; // 預設 1 層厚度 1.8 之一半
+        this.tapeRotating.add(this.slowArrow);
+
+        // 快軸實體軸向指針 (深森林綠 0x047857，垂直於慢軸，置於光進入膠帶的邊界前表面)
+        this.fastArrow = this.createDoubleArrow(2.0, 0.028, 0x047857);
+        this.fastArrow.rotation.x = Math.PI / 2;
+        this.fastArrow.position.x = -0.91;
+        this.tapeRotating.add(this.fastArrow);
+
+        this.tapeHolder.add(this.tapeRotating);
+        this.scene.add(this.tapeHolder);
+
+        // 4. 檢偏器 P2 (拉開距離至 X = 4.8)
+        this.p2Mount = this.createMount(4.8);
+        this.p2Group = new THREE.Group();
+        this.p2Group.position.set(4.8, 0, 0);
+
+        const p2Ring = new THREE.Mesh(ringGeo, ringMat);
+        this.p2Group.add(p2Ring);
+
+        this.p2Rotating = new THREE.Group();
+        const p2DiscMat = new THREE.MeshStandardMaterial({
+          color: 0x9f1239,
+          opacity: 0.28,
+          transparent: true,
+          side: THREE.DoubleSide
+        });
+        this.p2Rotating.add(new THREE.Mesh(p1DiscGeo, p2DiscMat));
+
+        // P2 檢偏透振指針 (玫粉色) - 調細為超細透光基準線 (0.012)，完全不遮擋投影箭身！
+        this.p2Arrow = this.createDoubleArrow(2.8, 0.012, 0xf43f5e);
+        this.p2Rotating.add(this.p2Arrow);
+        this.p2Group.add(this.p2Rotating);
+        this.scene.add(this.p2Group);
+
+        // 5. 觀測屏幕 (X = 10.2)
+        this.screenMount = this.createMount(10.2);
+        this.screenGroup = new THREE.Group();
+        this.screenGroup.position.set(10.2, 0, 0);
+
+        // 外圈支撐環 (Torus 環，中空，絕不遮擋屏幕表面)
+        const scrRingGeo = new THREE.TorusGeometry(1.75, 0.07, 16, 48);
+        scrRingGeo.rotateY(Math.PI / 2);
+        this.screenGroup.add(new THREE.Mesh(scrRingGeo, ringMat));
+
+        // 半透明微透光磨砂紙盤外環 (半徑 1.35 ~ 1.72，紙白邊框)
+        const scrRingPaperGeo = new THREE.RingGeometry(1.35, 1.72, 48);
+        scrRingPaperGeo.rotateY(-Math.PI / 2);
+        const scrPaperMat = new THREE.MeshStandardMaterial({
+          color: 0xf8fafc,
+          roughness: 0.85,
+          metalness: 0.05,
+          transparent: true,
+          opacity: 0.65,
+          side: THREE.DoubleSide
+        });
+        this.screenGroup.add(new THREE.Mesh(scrRingPaperGeo, scrPaperMat));
+
+        // 屏幕中心顯色圓盤材質 (採用 MeshBasicMaterial + 自發光 MeshStandard，在任何光源、任何視角下絕不黑屏)
+        this.screenSpotMat = new THREE.MeshStandardMaterial({
+          color: 0xe879f9,
+          emissive: 0xe879f9,
+          emissiveIntensity: 1.2,
+          roughness: 0.1,
+          metalness: 0.0,
+          side: THREE.DoubleSide
+        });
+
+        // 正面光斑圓形 (面向光束進入側 x = -0.01)
+        const spotFrontGeo = new THREE.CircleGeometry(1.35, 48);
+        spotFrontGeo.rotateY(-Math.PI / 2);
+        this.spotFrontMesh = new THREE.Mesh(spotFrontGeo, this.screenSpotMat);
+        this.spotFrontMesh.position.x = -0.01;
+        this.screenGroup.add(this.spotFrontMesh);
+
+        // 背面透射光斑圓形 (面向後方 x = +0.01，從背面看宛如透過半透明描圖紙透出光彩)
+        const spotBackGeo = new THREE.CircleGeometry(1.35, 48);
+        spotBackGeo.rotateY(Math.PI / 2);
+        this.spotBackMesh = new THREE.Mesh(spotBackGeo, this.screenSpotMat);
+        this.spotBackMesh.position.x = 0.01;
+        this.screenGroup.add(this.spotBackMesh);
+
+        // 屏幕光斑專屬微型點光源 (微光輝映，照亮屏幕支架與周圍)
+        this.spotLight = new THREE.PointLight(0xe879f9, 0.8, 3.5);
+        this.spotLight.position.set(-0.2, 0, 0);
+        this.screenGroup.add(this.spotLight);
+
+        this.scene.add(this.screenGroup);
+
+        // 文字標籤 Sprite
+        this.createLabels();
+      }
+
+      setTapeLayers(layers) {
+        // 每層厚度約 0.6，1層厚度 1.8，2層 2.4，3層 3.0，4層 3.6
+        const thickness = this.baseTapeThickness + (layers - 1) * 0.6;
+        this.tapeThickness = thickness;
+        this.tapeInX = -0.5 - thickness / 2;
+        this.tapeOutX = -0.5 + thickness / 2;
+
+        if (this.tapeMesh) {
+          this.tapeMesh.scale.x = thickness;
+        }
+        if (this.tapeEdges) {
+          this.tapeEdges.scale.x = thickness;
+        }
+        // 將快軸與慢軸軸向箭頭動態定位於光進入膠帶的前表面邊界處 (局部 X = -thickness / 2 - 0.01)
+        const entranceLocalX = -thickness / 2 - 0.01;
+        if (this.slowArrow) this.slowArrow.position.x = entranceLocalX;
+        if (this.fastArrow) this.fastArrow.position.x = entranceLocalX;
+      }
+
+      createCanvasSprite(text, color) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 300;
+        canvas.height = 75;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = 'rgba(11, 19, 38, 0.85)';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.roundRect(4, 4, 292, 67, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.font = 'bold 24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 150, 38);
+
+        const texture = new THREE.CanvasTexture(canvas);
+        const mat = new THREE.SpriteMaterial({
+          map: texture,
+          transparent: true,
+          depthTest: false,
+          depthWrite: false
+        });
+        const sprite = new THREE.Sprite(mat);
+        sprite.renderOrder = 999;
+        sprite.scale.set(1.9, 0.48, 1);
+        return sprite;
+      }
+
+      createLabels() {
+        this.labels = [];
+        const configs = [
+          { text: '白光源', x: -7.2, color: '#f8fafc' },
+          { text: '起偏器 P1', x: -4.0, color: '#38bdf8' },
+          { text: '雙折射膠帶', x: -0.5, color: '#10b981' },
+          { text: '檢偏器 P2', x: 4.8, color: '#f43f5e' },
+          { text: '顯色屏幕', x: 10.2, color: '#e879f9' }
+        ];
+
+        configs.forEach(cfg => {
+          const sp = this.createCanvasSprite(cfg.text, cfg.color);
+          sp.position.set(cfg.x, 2.2, 0);
+          sp.userData = { x: cfg.x };
+          this.labels.push(sp);
+          this.scene.add(sp);
+        });
+
+        // 迎面羅盤正視專用軸向文字標籤 (起偏透振軸 P1、膠帶快軸、膠帶慢軸、檢偏透振軸 P2)
+        this.compassLabels = {
+          p1: this.createCanvasSprite('P1 透振軸', '#38bdf8'),
+          slow: this.createCanvasSprite('慢軸 (Slow)', '#fbbf24'),
+          fast: this.createCanvasSprite('快軸 (Fast)', '#34d399'),
+          p2: this.createCanvasSprite('P2 檢偏軸', '#f43f5e')
+        };
+
+        Object.values(this.compassLabels).forEach(sp => {
+          sp.scale.set(1.4, 0.35, 1);
+          sp.visible = false;
+          this.scene.add(sp);
+        });
+      }
+
+      updateCompassLabels() {
+        if (!this.compassLabels) return;
+        const isAxis = (this.activePreset === 'axis');
+
+        if (!isAxis) {
+          Object.values(this.compassLabels).forEach(sp => { sp.visible = false; });
+          return;
+        }
+
+        // 迎面正視時，相機位於 X ≈ 8.5 面向 -X。標籤置於 X = 7.2 (相機前、P2 前方近處)，配合 depthTest: false 絕不被屏幕或光波阻擋！
+        const labelX = 7.2;
+
+        // 1. P1 透振軸標籤 (隨 state.theta1 旋轉，半徑 1.75)
+        const t1 = state.theta1;
+        this.compassLabels.p1.position.set(labelX, 1.75 * Math.cos(t1), 1.75 * Math.sin(t1));
+        this.compassLabels.p1.visible = true;
+
+        // 2. 膠帶慢軸標籤 (隨 state.thetaTape 旋轉，半徑 1.60)
+        const tSlow = state.thetaTape;
+        this.compassLabels.slow.position.set(labelX, 1.60 * Math.cos(tSlow), 1.60 * Math.sin(tSlow));
+        this.compassLabels.slow.visible = true;
+
+        // 3. 膠帶快軸標籤 (慢軸 + 90°，半徑 1.45)
+        const tFast = state.thetaTape + Math.PI / 2;
+        this.compassLabels.fast.position.set(labelX, 1.45 * Math.cos(tFast), 1.45 * Math.sin(tFast));
+        this.compassLabels.fast.visible = true;
+
+        // 4. P2 檢偏透振軸標籤 (隨 state.theta2 旋轉，半徑 1.75，置於另一端)
+        const t2 = state.theta2;
+        this.compassLabels.p2.position.set(labelX, -1.75 * Math.cos(t2), -1.75 * Math.sin(t2));
+        this.compassLabels.p2.visible = true;
+      }
+
+      // 建立立體光管 Mesh
+      createWaveTube(pointCount, color, emissiveColor, radius = 0.016) {
+        const radialSegments = 6;
+        const geo = new THREE.BufferGeometry();
+        const numVerts = pointCount * radialSegments;
+        const numIndices = (pointCount - 1) * radialSegments * 6;
+
+        const positions = new Float32Array(numVerts * 3);
+        const normals = new Float32Array(numVerts * 3);
+        const indices = new Uint32Array(numIndices);
+
+        let idx = 0;
+        for (let i = 0; i < pointCount - 1; i++) {
+          for (let j = 0; j < radialSegments; j++) {
+            const next_j = (j + 1) % radialSegments;
+            const a = i * radialSegments + j;
+            const b = (i + 1) * radialSegments + j;
+            const c = (i + 1) * radialSegments + next_j;
+            const d = i * radialSegments + next_j;
+
+            indices[idx++] = a; indices[idx++] = b; indices[idx++] = d;
+            indices[idx++] = b; indices[idx++] = c; indices[idx++] = d;
+          }
+        }
+
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geo.setIndex(new THREE.BufferAttribute(indices, 1));
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: color,
+          emissive: emissiveColor || color,
+          emissiveIntensity: 0.85,
+          roughness: 0.2,
+          transparent: true,
+          opacity: 0.95,
+          side: THREE.DoubleSide
+        });
+
+        const mesh = new THREE.Mesh(geo, mat);
+        this.scene.add(mesh);
+
+        const cos_a = new Float32Array(radialSegments);
+        const sin_a = new Float32Array(radialSegments);
+        for (let j = 0; j < radialSegments; j++) {
+          const angle = (j / radialSegments) * Math.PI * 2;
+          cos_a[j] = Math.cos(angle);
+          sin_a[j] = Math.sin(angle);
+        }
+
+        return {
+          mesh, geo, mat, positions, normals, count: pointCount, radialSegments, radius, cos_a, sin_a,
+          backbone: new Float32Array(pointCount * 3)
+        };
+      }
+
+      updateTube(tubeObj) {
+        const { positions, normals, count, radialSegments, radius, cos_a, sin_a, backbone, geo } = tubeObj;
+
+        for (let i = 0; i < count; i++) {
+          const px = backbone[i * 3 + 0];
+          const py = backbone[i * 3 + 1];
+          const pz = backbone[i * 3 + 2];
+
+          let tx, ty, tz;
+          if (i === 0) {
+            tx = backbone[3] - px; ty = backbone[4] - py; tz = backbone[5] - pz;
+          } else if (i === count - 1) {
+            tx = px - backbone[(i - 1) * 3 + 0]; ty = py - backbone[(i - 1) * 3 + 1]; tz = pz - backbone[(i - 1) * 3 + 2];
+          } else {
+            tx = backbone[(i + 1) * 3 + 0] - backbone[(i - 1) * 3 + 0];
+            ty = backbone[(i + 1) * 3 + 1] - backbone[(i - 1) * 3 + 1];
+            tz = backbone[(i + 1) * 3 + 2] - backbone[(i - 1) * 3 + 2];
+          }
+
+          const tlen = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1.0;
+          tx /= tlen; ty /= tlen; tz /= tlen;
+
+          let n1x, n1y, n1z;
+          if (Math.abs(ty) < 0.9) {
+            n1x = -tz; n1y = 0.0; n1z = tx;
+          } else {
+            n1x = ty; n1y = -tx; n1z = 0.0;
+          }
+          const n1len = Math.sqrt(n1x * n1x + n1y * n1y + n1z * n1z) || 1.0;
+          n1x /= n1len; n1y /= n1len; n1z /= n1len;
+
+          const n2x = ty * n1z - tz * n1y;
+          const n2y = tz * n1x - tx * n1z;
+          const n2z = tx * n1y - ty * n1x;
+
+          const baseV = i * radialSegments;
+          for (let j = 0; j < radialSegments; j++) {
+            const nx = cos_a[j] * n1x + sin_a[j] * n2x;
+            const ny = cos_a[j] * n1y + sin_a[j] * n2y;
+            const nz = cos_a[j] * n1z + sin_a[j] * n2z;
+
+            const vIdx = (baseV + j) * 3;
+            positions[vIdx + 0] = px + radius * nx;
+            positions[vIdx + 1] = py + radius * ny;
+            positions[vIdx + 2] = pz + radius * nz;
+            normals[vIdx + 0] = nx;
+            normals[vIdx + 1] = ny;
+            normals[vIdx + 2] = nz;
+          }
+        }
+        geo.attributes.position.needsUpdate = true;
+        geo.attributes.normal.needsUpdate = true;
+      }
+
+      // 建立電場梳 (Comb) 向量針
+      createComb(segmentCount, color, radius = 0.009) {
+        const group = new THREE.Group();
+        const geo = new THREE.CylinderGeometry(radius, radius, 1.0, 10);
+        const mat = new THREE.MeshStandardMaterial({
+          color: color,
+          emissive: color,
+          emissiveIntensity: 0.7,
+          roughness: 0.3,
+          transparent: true,
+          opacity: 0.75
+        });
+
+        const cylinders = [];
+        for (let i = 0; i < segmentCount; i++) {
+          const mesh = new THREE.Mesh(geo, mat.clone());
+          group.add(mesh);
+          cylinders.push(mesh);
+        }
+        this.scene.add(group);
+        return { group, cylinders, count: segmentCount };
+      }
+
+      updateComb(combObj, xList, yList, zList) {
+        const { cylinders, count } = combObj;
+        for (let i = 0; i < count; i++) {
+          const x = xList[i];
+          const y = yList[i];
+          const z = zList[i];
+          const len = Math.sqrt(y * y + z * z);
+          const mesh = cylinders[i];
+
+          if (len < 0.005) {
+            mesh.visible = false;
+            continue;
+          }
+          mesh.visible = true;
+          mesh.scale.set(1, len, 1);
+          mesh.position.set(x, y * 0.5, z * 0.5);
+          mesh.rotation.x = Math.atan2(z, y);
+        }
+      }
+
+      buildWaveMeshes() {
+        // 段落 1: 入射未偏振白光 (-6.8 -> -4.0, 4 根多角度線條)
+        this.wave1 = [];
+        const colors1 = [0xfef08a, 0x38bdf8, 0x4ade80, 0xf43f5e];
+        for (let i = 0; i < 4; i++) {
+          this.wave1.push(this.createWaveTube(50, colors1[i], colors1[i], 0.013));
+        }
+
+        // 段落 2: 起偏後線偏振光 (天藍色)
+        this.wave2 = this.createWaveTube(50, 0x38bdf8, 0x0284c7, 0.016);
+        this.comb2 = this.createComb(18, 0x38bdf8, 0.009);
+
+        // 段落 3: 進入膠帶長方體內部與傳播至檢偏器
+        // 快軸光 (高亮明翠綠 0x34d399, emissive 0x10b981) & 慢軸光 (明亮金黃 0xfbbf24, emissive 0xf59e0b) & 空間合成波 (紫色, 0xc084fc)
+        this.wave3Fast = this.createWaveTube(95, 0x34d399, 0x10b981, 0.016);
+        this.wave3Slow = this.createWaveTube(95, 0xfbbf24, 0xf59e0b, 0.016);
+        this.wave3Res = this.createWaveTube(95, 0xc084fc, 0xa855f7, 0.016);
+
+        this.comb3Fast = this.createComb(32, 0x34d399, 0.010);
+        this.comb3Slow = this.createComb(32, 0xfbbf24, 0.010);
+        this.comb3Res = this.createComb(32, 0xc084fc, 0.010);
+
+        // 段落 4: 檢偏器投影干涉後之光波 (4.8 -> 10.2, 直達觀測屏幕顯色光斑)
+        this.wave4 = this.createWaveTube(95, 0xe879f9, 0xa855f7, 0.018);
+        this.comb4 = this.createComb(32, 0xe879f9, 0.010);
+      }
+
+      buildProjectionVectors() {
+        // [A] 在光進入膠帶邊界處 (x = x_tape_in)：展示入射線偏振光分解投影至快軸與慢軸
+        // 1. 膠帶入口快軸投影向量 (亮翠綠向量箭頭，厚度 0.024)
+        this.projTapeFastArrow = this.createSingleVectorArrow(0x34d399, 0.024);
+        // 2. 膠帶入口慢軸投影向量 (亮金黃向量箭頭，厚度 0.024)
+        this.projTapeSlowArrow = this.createSingleVectorArrow(0xfbbf24, 0.024);
+
+        // 入口處投影輔助虛線 (從入射偏振尖端投射至快軸與慢軸)
+        const dashMatTapeFast = new THREE.LineDashedMaterial({ color: 0x34d399, dashSize: 0.08, gapSize: 0.05 });
+        const dashGeoTapeFast = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+        this.dashLineTapeFast = new THREE.Line(dashGeoTapeFast, dashMatTapeFast);
+        this.scene.add(this.dashLineTapeFast);
+
+        const dashMatTapeSlow = new THREE.LineDashedMaterial({ color: 0xfbbf24, dashSize: 0.08, gapSize: 0.05 });
+        const dashGeoTapeSlow = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+        this.dashLineTapeSlow = new THREE.Line(dashGeoTapeSlow, dashMatTapeSlow);
+        this.scene.add(this.dashLineTapeSlow);
+
+        // [B] 在檢偏器位置 (x = 4.8)：展示快軸與慢軸光投影至檢偏透振軸並干涉合成
+        // 1. 快軸電場向量在 P2 上的投影分量 (亮翠綠向量箭頭，厚度 0.024)
+        this.projFastArrow = this.createSingleVectorArrow(0x34d399, 0.024);
+        // 2. 慢軸電場向量在 P2 上的投影分量 (亮金黃向量箭頭，厚度 0.024)
+        this.projSlowArrow = this.createSingleVectorArrow(0xfbbf24, 0.024);
+
+        // 檢偏器處投影輔助虛線（從快慢軸尖端投射至檢偏軸）
+        const dashMatFast = new THREE.LineDashedMaterial({ color: 0x34d399, dashSize: 0.08, gapSize: 0.05 });
+        const dashGeoFast = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+        this.dashLineFast = new THREE.Line(dashGeoFast, dashMatFast);
+        this.scene.add(this.dashLineFast);
+
+        const dashMatSlow = new THREE.LineDashedMaterial({ color: 0xfbbf24, dashSize: 0.08, gapSize: 0.05 });
+        const dashGeoSlow = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+        this.dashLineSlow = new THREE.Line(dashGeoSlow, dashMatSlow);
+        this.scene.add(this.dashLineSlow);
+      }
+
+      setCameraPreset(mode, animate = true) {
+        this.activePreset = mode;
+        let targetPos, targetLook;
+        let targetFov = 40;
+
+        if (mode === 'axis') {
+          // 迎面羅盤正視：鏡頭後移拉遠至檢偏片前方 (x = 8.5)，FOV = 16°
+          // 留出充分開闊景深，絕不貼臉遮擋，羅盤指針與波形向量一覽無遺！
+          if (this.screenGroup) this.screenGroup.visible = false;
+          if (this.screenMount) this.screenMount.visible = false;
+          if (this.p2Mount) this.p2Mount.visible = false;
+          if (this.wave4 && this.wave4.mesh) this.wave4.mesh.visible = false;
+          if (this.comb4 && this.comb4.group) this.comb4.group.visible = false;
+
+          if (this.labels) {
+            // 迎面羅盤正視時隱藏上方頂部元件卡片，專注於羅盤上的軸向標籤
+            this.labels.forEach(l => { l.visible = false; });
+          }
+
+          targetFov = 16;
+          this.controls.minDistance = 1.0;
+          this.controls.maxDistance = 60;
+          targetPos = new THREE.Vector3(8.5, 0.001, 0.001);
+          targetLook = new THREE.Vector3(0.0, 0, 0);
+        } else {
+          if (this.screenGroup) this.screenGroup.visible = true;
+          if (this.screenMount) this.screenMount.visible = true;
+          if (this.p2Mount) this.p2Mount.visible = true;
+          if (this.wave4 && this.wave4.mesh) this.wave4.mesh.visible = state.showWaves;
+          if (this.comb4 && this.comb4.group) this.comb4.group.visible = state.showWaves;
+
+          if (this.labels) {
+            this.labels.forEach(l => { l.visible = true; });
+          }
+
+          targetFov = 40;
+          this.controls.minDistance = 1.0;
+          this.controls.maxDistance = 35;
+
+          if (mode === 'screen') {
+            // 屏幕正面特寫直視視角 (面向屏幕光斑)
+            targetFov = 26;
+            targetPos = new THREE.Vector3(6.5, 0.1, 0.001);
+            targetLook = new THREE.Vector3(10.2, 0, 0);
+          } else if (mode === 'side') {
+            targetPos = new THREE.Vector3(0.5, 1.2, 17.5);
+            targetLook = new THREE.Vector3(0.5, 0, 0);
+          } else {
+            // 'iso'
+            targetPos = new THREE.Vector3(9.5, 6.2, 13.5);
+            targetLook = new THREE.Vector3(0.5, 0, 0);
+          }
+        }
+
+        if (animate) {
+          this.animateCamera(targetPos, targetLook, targetFov);
+        } else {
+          this.camera.fov = targetFov;
+          this.camera.updateProjectionMatrix();
+          this.camera.position.copy(targetPos);
+          this.controls.target.copy(targetLook);
+          this.controls.update();
+        }
+      }
+
+      animateCamera(targetPos, targetLook, targetFov = 40) {
+        const startPos = this.camera.position.clone();
+        const startTarget = this.controls.target.clone();
+        const startFov = this.camera.fov;
+        const startTime = performance.now();
+        const duration = 650;
+
+        const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+        const step = () => {
+          const elapsed = performance.now() - startTime;
+          const p = Math.min(1, elapsed / duration);
+          const ev = ease(p);
+
+          this.camera.position.lerpVectors(startPos, targetPos, ev);
+          this.controls.target.lerpVectors(startTarget, targetLook, ev);
+          this.camera.fov = startFov + (targetFov - startFov) * ev;
+          this.camera.updateProjectionMatrix();
+          this.controls.update();
+
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+
+      updateWaves(t) {
+        const k0 = 4.0;
+        const omega = 5.2;
+        const amp0 = 0.65;
+
+        // 依據波長模式調整波數 (紅光波長長 k 較小，藍光波長短 k 較大)
+        let effectiveK = k0;
+        let waveWavelength = 550;
+        if (state.lightMode === 'red') { waveWavelength = 650; effectiveK = k0 * (550 / 650); }
+        else if (state.lightMode === 'green') { waveWavelength = 530; effectiveK = k0 * (550 / 530); }
+        else if (state.lightMode === 'blue') { waveWavelength = 450; effectiveK = k0 * (550 / 450); }
+
+        const theta1 = state.theta1;
+        const thetaTape = state.thetaTape;
+        const theta2 = state.theta2;
+
+        // 動態幾何邊界（嚴格與膠帶層數厚度連動！）
+        const x_tape_in = this.tapeInX !== undefined ? this.tapeInX : -1.4;
+        const x_tape_out = this.tapeOutX !== undefined ? this.tapeOutX : 0.4;
+        const d_tape = x_tape_out - x_tape_in;
+        const p2_x = 4.8;
+
+        // 段落 1: 入射自然白光 (-6.8 -> -4.0)
+        const x1_s = -6.8, x1_e = -4.0;
+        const count1 = this.wave1[0].count;
+        const dx1 = (x1_e - x1_s) / (count1 - 1);
+        const angles1 = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4];
+        for (let w = 0; w < 4; w++) {
+          const tube = this.wave1[w];
+          const th = angles1[w];
+          for (let j = 0; j < count1; j++) {
+            const x = x1_s + j * dx1;
+            const ph = (x - x1_s) * effectiveK - t * omega + w * 1.57;
+            const val = amp0 * 0.7 * Math.sin(ph);
+            tube.backbone[j * 3 + 0] = x;
+            tube.backbone[j * 3 + 1] = val * Math.cos(th);
+            tube.backbone[j * 3 + 2] = val * Math.sin(th);
+          }
+          this.updateTube(tube);
+        }
+
+        // 段落 2: 起偏後線偏振光 (-4.0 -> x_tape_in，隨膠帶厚度即時縮放)
+        const x2_s = -4.0, x2_e = x_tape_in;
+        const count2 = this.wave2.count;
+        const dx2 = (x2_e - x2_s) / (count2 - 1);
+        const comb2_x = [], comb2_y = [], comb2_z = [];
+        const stepComb2 = (x2_e - x2_s) / (this.comb2.count - 1);
+
+        for (let j = 0; j < count2; j++) {
+          const x = x2_s + j * dx2;
+          const ph = (x - x2_s) * effectiveK - t * omega;
+          const val = amp0 * Math.sin(ph);
+          this.wave2.backbone[j * 3 + 0] = x;
+          this.wave2.backbone[j * 3 + 1] = val * Math.cos(theta1);
+          this.wave2.backbone[j * 3 + 2] = val * Math.sin(theta1);
+        }
+        this.updateTube(this.wave2);
+
+        for (let j = 0; j < this.comb2.count; j++) {
+          const x = x2_s + j * stepComb2;
+          const ph = (x - x2_s) * effectiveK - t * omega;
+          const val = amp0 * Math.sin(ph);
+          comb2_x.push(x);
+          comb2_y.push(val * Math.cos(theta1));
+          comb2_z.push(val * Math.sin(theta1));
+        }
+        this.updateComb(this.comb2, comb2_x, comb2_y, comb2_z);
+
+        // --- 核心：在光進入膠帶邊界 (x = x_tape_in) 計算並繪製入射光分解投影至快慢軸 ---
+        // 入射線偏振光抵達進入面時之瞬時電場純量值
+        const atTape_in = amp0 * Math.sin((x_tape_in - x2_s) * effectiveK - t * omega);
+        const in_y = atTape_in * Math.cos(theta1);
+        const in_z = atTape_in * Math.sin(theta1);
+
+        const thetaFast = thetaTape + Math.PI / 2;
+        const thetaSlow = thetaTape;
+
+        // 正交投影分量純量值
+        const inFastVal = atTape_in * Math.sin(theta1 - thetaTape);
+        const inSlowVal = atTape_in * Math.cos(thetaTape - theta1);
+
+        const projTapeFast_y = inFastVal * Math.cos(thetaFast);
+        const projTapeFast_z = inFastVal * Math.sin(thetaFast);
+        const projTapeSlow_y = inSlowVal * Math.cos(thetaSlow);
+        const projTapeSlow_z = inSlowVal * Math.sin(thetaSlow);
+
+        // 1. 更新膠帶入口快軸與慢軸投影分量箭頭 (起點位於 x_tape_in)
+        this.updateVectorArrow(this.projTapeFastArrow, x_tape_in, 0, 0, 0, projTapeFast_y, projTapeFast_z);
+        this.updateVectorArrow(this.projTapeSlowArrow, x_tape_in, 0, 0, 0, projTapeSlow_y, projTapeSlow_z);
+
+        // 2. 更新膠帶入口投影輔助虛線 (自入射偏振尖端投射至快軸與慢軸投影尖端)
+        const posTF = this.dashLineTapeFast.geometry.attributes.position;
+        posTF.setXYZ(0, x_tape_in, in_y, in_z);
+        posTF.setXYZ(1, x_tape_in, projTapeFast_y, projTapeFast_z);
+        posTF.needsUpdate = true;
+        this.dashLineTapeFast.computeLineDistances();
+
+        const posTS = this.dashLineTapeSlow.geometry.attributes.position;
+        posTS.setXYZ(0, x_tape_in, in_y, in_z);
+        posTS.setXYZ(1, x_tape_in, projTapeSlow_y, projTapeSlow_z);
+        posTS.needsUpdate = true;
+        this.dashLineTapeSlow.computeLineDistances();
+
+        // 段落 3: 雙折射長方體膠帶內傳播與出射 (x_tape_in -> 4.8)
+        const totalOpd = state.layers * state.opdPerLayer;
+        const delta = (2 * Math.PI * totalOpd) / waveWavelength;
+        const phi = thetaTape - theta1;
+
+        // 投影至膠帶慢軸與快軸之電場分量 (嚴格正交投影分解)
+        // 入射偏振向量 E = (cos theta1, sin theta1)
+        // 慢軸單位向量 u_slow = (cos thetaTape, sin thetaTape) -> slowAmp = cos(thetaTape - theta1)
+        // 快軸單位向量 u_fast = (-sin thetaTape, cos thetaTape) -> fastAmp = sin(theta1 - thetaTape)
+        const slowAmp = amp0 * Math.cos(thetaTape - theta1);
+        const fastAmp = amp0 * Math.sin(theta1 - thetaTape);
+
+        // 快軸與慢軸在膠帶介質內部的折射率波數
+        const k_fast = effectiveK * 1.35;
+        const k_slow = effectiveK * 1.35 + (delta / d_tape);
+
+        const x3_s = x_tape_in, x3_e = p2_x;
+        const count3 = this.wave3Fast.count;
+        const dx3 = (x3_e - x3_s) / (count3 - 1);
+
+        // 紀錄抵達檢偏器 x = 4.8 時的瞬時電場分量
+        let atP2_fast = 0;
+        let atP2_slow = 0;
+
+        for (let j = 0; j < count3; j++) {
+          const x = x3_s + j * dx3;
+          let phFast = 0;
+          let phSlow = 0;
+
+          if (x <= x_tape_out) {
+            // 在膠帶長方體內部：快軸光波速大、慢軸光波速慢 (波長被壓縮)
+            const distInTape = x - x_tape_in;
+            phFast = -t * omega + distInTape * k_fast;
+            phSlow = -t * omega + distInTape * k_slow;
+          } else {
+            // 穿出膠帶後：重新回到空氣波數，保留穿出時累積的總相位差 delta
+            const distInAir = x - x_tape_out;
+            phFast = -t * omega + d_tape * k_fast + distInAir * effectiveK;
+            phSlow = -t * omega + d_tape * k_slow + distInAir * effectiveK;
+          }
+
+          const eF = fastAmp * Math.sin(phFast);
+          const yF = eF * Math.cos(thetaFast);
+          const zF = eF * Math.sin(thetaFast);
+          this.wave3Fast.backbone[j * 3 + 0] = x;
+          this.wave3Fast.backbone[j * 3 + 1] = yF;
+          this.wave3Fast.backbone[j * 3 + 2] = zF;
+
+          const eS = slowAmp * Math.sin(phSlow);
+          const yS = eS * Math.cos(thetaSlow);
+          const zS = eS * Math.sin(thetaSlow);
+          this.wave3Slow.backbone[j * 3 + 0] = x;
+          this.wave3Slow.backbone[j * 3 + 1] = yS;
+          this.wave3Slow.backbone[j * 3 + 2] = zS;
+
+          // 合成空間波 (紫色)
+          this.wave3Res.backbone[j * 3 + 0] = x;
+          this.wave3Res.backbone[j * 3 + 1] = yF + yS;
+          this.wave3Res.backbone[j * 3 + 2] = zF + zS;
+
+          if (j === count3 - 1) {
+            atP2_fast = eF;
+            atP2_slow = eS;
+          }
+        }
+        this.updateTube(this.wave3Fast);
+        this.updateTube(this.wave3Slow);
+        if (state.showResultant) {
+          this.updateTube(this.wave3Res);
+        }
+
+        const comb3F_x = [], comb3F_y = [], comb3F_z = [];
+        const comb3S_x = [], comb3S_y = [], comb3S_z = [];
+        const comb3R_x = [], comb3R_y = [], comb3R_z = [];
+        const stepComb3 = (x3_e - x3_s) / (this.comb3Fast.count - 1);
+
+        for (let j = 0; j < this.comb3Fast.count; j++) {
+          const x = x3_s + j * stepComb3;
+          let phFast = 0;
+          let phSlow = 0;
+
+          if (x <= x_tape_out) {
+            const distInTape = x - x_tape_in;
+            phFast = -t * omega + distInTape * k_fast;
+            phSlow = -t * omega + distInTape * k_slow;
+          } else {
+            const distInAir = x - x_tape_out;
+            phFast = -t * omega + d_tape * k_fast + distInAir * effectiveK;
+            phSlow = -t * omega + d_tape * k_slow + distInAir * effectiveK;
+          }
+
+          const eF = fastAmp * Math.sin(phFast);
+          const yF = eF * Math.cos(thetaFast);
+          const zF = eF * Math.sin(thetaFast);
+          comb3F_x.push(x); comb3F_y.push(yF); comb3F_z.push(zF);
+
+          const eS = slowAmp * Math.sin(phSlow);
+          const yS = eS * Math.cos(thetaSlow);
+          const zS = eS * Math.sin(thetaSlow);
+          comb3S_x.push(x); comb3S_y.push(yS); comb3S_z.push(zS);
+
+          comb3R_x.push(x); comb3R_y.push(yF + yS); comb3R_z.push(zF + zS);
+        }
+        this.updateComb(this.comb3Fast, comb3F_x, comb3F_y, comb3F_z);
+        this.updateComb(this.comb3Slow, comb3S_x, comb3S_y, comb3S_z);
+        if (state.showResultant) {
+          this.updateComb(this.comb3Res, comb3R_x, comb3R_y, comb3R_z);
+        }
+
+        // --- 核心：在檢偏器處 (x = 4.8) 計算並繪製投影分量向量與干涉合成 ---
+        const cosFast2 = Math.cos(thetaFast - theta2);
+        const cosSlow2 = Math.cos(thetaSlow - theta2);
+
+        // 快軸電場在檢偏軸方向上的純量投影值
+        const projFastVal = atP2_fast * cosFast2;
+        // 慢軸電場在檢偏軸方向上的純量投影值
+        const projSlowVal = atP2_slow * cosSlow2;
+        // 兩分量在檢偏方向上之代數合成 (干涉結果！)
+        const resVal = projFastVal + projSlowVal;
+
+        // 1. 更新快軸光在 P2 上的投影分量箭頭 (翡翠綠)
+        this.updateVectorArrow(this.projFastArrow, p2_x, 0, 0, 0, projFastVal * Math.cos(theta2), projFastVal * Math.sin(theta2));
+        // 2. 更新慢軸光在 P2 上的投影分量箭頭 (金色)
+        this.updateVectorArrow(this.projSlowArrow, p2_x, 0, 0, 0, projSlowVal * Math.cos(theta2), projSlowVal * Math.sin(theta2));
+
+        // 4. 更新投影輔助虛線 (從快/慢軸尖端投至檢偏軸)
+        const tipFast_y = atP2_fast * Math.cos(thetaFast);
+        const tipFast_z = atP2_fast * Math.sin(thetaFast);
+        const projFast_y = projFastVal * Math.cos(theta2);
+        const projFast_z = projFastVal * Math.sin(theta2);
+
+        const posFast = this.dashLineFast.geometry.attributes.position;
+        posFast.setXYZ(0, p2_x, tipFast_y, tipFast_z);
+        posFast.setXYZ(1, p2_x, projFast_y, projFast_z);
+        posFast.needsUpdate = true;
+        this.dashLineFast.computeLineDistances();
+
+        const tipSlow_y = atP2_slow * Math.cos(thetaSlow);
+        const tipSlow_z = atP2_slow * Math.sin(thetaSlow);
+        const projSlow_y = projSlowVal * Math.cos(theta2);
+        const projSlow_z = projSlowVal * Math.sin(theta2);
+
+        const posSlow = this.dashLineSlow.geometry.attributes.position;
+        posSlow.setXYZ(0, p2_x, tipSlow_y, tipSlow_z);
+        posSlow.setXYZ(1, p2_x, projSlow_y, projSlow_z);
+        posSlow.needsUpdate = true;
+        this.dashLineSlow.computeLineDistances();
+
+        // 段落 4: 檢偏器投影干涉後傳播之光波 (4.8 -> 10.2，直達顯色屏幕)
+        // 嚴格保證物理與視覺連續性：在 x = p2_x 處，其電場值完全等於投影合成箭頭 resVal！
+        const x4_s = p2_x, x4_e = 10.2;
+        const count4 = this.wave4.count;
+        const dx4 = (x4_e - x4_s) / (count4 - 1);
+
+        // 計算快慢軸抵達 P2 時的空間累計相位 (不含時間 -t*omega)
+        const distInAir_P2 = p2_x - x_tape_out;
+        const psi_fast = d_tape * k_fast + distInAir_P2 * effectiveK;
+        const psi_slow = d_tape * k_slow + distInAir_P2 * effectiveK;
+
+        // 計算在檢偏透振軸上的投影合成波之振幅與初始相位差
+        // E_proj(P2, t) = fastAmp * cosFast2 * sin(-t*omega + psi_fast) + slowAmp * cosSlow2 * sin(-t*omega + psi_slow)
+        const AF = fastAmp * cosFast2;
+        const AS = slowAmp * cosSlow2;
+        const C_proj = AF * Math.cos(psi_fast) + AS * Math.cos(psi_slow);
+        const S_proj = AF * Math.sin(psi_fast) + AS * Math.sin(psi_slow);
+        const R_proj = Math.sqrt(C_proj * C_proj + S_proj * S_proj);
+        const phi_proj0 = Math.atan2(S_proj, C_proj);
+
+        // 視覺振幅保底以維持動態可辨度（當完全消光時縮至微弱小波，其餘時間與投影疊加振幅成正比）
+        const amp4_visual = R_proj;
+
+        for (let j = 0; j < count4; j++) {
+          const x = x4_s + j * dx4;
+          // 自 P2 處向前傳播：x = p2_x 時，相位精準為 -t * omega + phi_proj0，此時 sin(-t*omega + phi_proj0) * R_proj == resVal！
+          const ph = -t * omega + phi_proj0 + (x - p2_x) * effectiveK;
+          const val = amp4_visual * Math.sin(ph);
+          this.wave4.backbone[j * 3 + 0] = x;
+          this.wave4.backbone[j * 3 + 1] = val * Math.cos(theta2);
+          this.wave4.backbone[j * 3 + 2] = val * Math.sin(theta2);
+        }
+        this.updateTube(this.wave4);
+
+        const comb4_x = [], comb4_y = [], comb4_z = [];
+        const stepComb4 = (x4_e - x4_s) / (this.comb4.count - 1);
+        for (let j = 0; j < this.comb4.count; j++) {
+          const x = x4_s + j * stepComb4;
+          const ph = -t * omega + phi_proj0 + (x - p2_x) * effectiveK;
+          const val = amp4_visual * Math.sin(ph);
+          comb4_x.push(x);
+          comb4_y.push(val * Math.cos(theta2));
+          comb4_z.push(val * Math.sin(theta2));
+        }
+        this.updateComb(this.comb4, comb4_x, comb4_y, comb4_z);
+      }
+
+      render() {
+        if (!state.isPaused) {
+          this.time += 0.035 * state.playbackSpeed;
+        }
+
+        // 旋轉元件指針
+        this.p1Rotating.rotation.x = state.theta1;
+        this.tapeRotating.rotation.x = state.thetaTape;
+        this.p2Rotating.rotation.x = state.theta2;
+
+        // 更新迎面羅盤正視的軸向文字標籤位置與顯示
+        this.updateCompassLabels();
+
+        this.controls.update();
+
+        if (state.showWaves) {
+          this.updateWaves(this.time);
+        }
+
+        // 從檢偏器後方觀看時 (camera.x > 4.8)，隱藏光波進入膠帶時的投影虛線與箭頭
+        const showTapeEntranceProj = state.showWaves && (this.camera.position.x <= 4.8);
+        if (this.projTapeFastArrow && this.projTapeFastArrow.group) {
+          this.projTapeFastArrow.group.visible = showTapeEntranceProj && this.projTapeFastArrow.group.visible;
+        }
+        if (this.projTapeSlowArrow && this.projTapeSlowArrow.group) {
+          this.projTapeSlowArrow.group.visible = showTapeEntranceProj && this.projTapeSlowArrow.group.visible;
+        }
+        if (this.dashLineTapeFast) this.dashLineTapeFast.visible = showTapeEntranceProj;
+        if (this.dashLineTapeSlow) this.dashLineTapeSlow.visible = showTapeEntranceProj;
+
+        this.renderer.render(this.scene, this.camera);
+      }
+
+      resize() {
+        const rect = this.container.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        this.width = rect.width;
+        this.height = rect.height;
+        this.camera.aspect = this.width / this.height;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(this.width, this.height);
+      }
+    }
+
+    // --- DOM 控制與互動事件 ---
+    let bench = null;
+
+    function updateColorsAndUI() {
+      const opd = state.layers * state.opdPerLayer;
+      const res = calculateInterferenceColor(opd, state.theta1, state.theta2, state.thetaTape);
+
+      // 更新顯色色塊
+      const swatch = document.getElementById('colorSwatch');
+      const hexText = document.getElementById('colorHex');
+      const transVal = document.getElementById('transmissionVal');
+      const transFill = document.getElementById('transmissionFill');
+
+      swatch.style.backgroundColor = res.hex;
+      swatch.style.setProperty('--glow-color', res.hex);
+      hexText.textContent = res.hex.toUpperCase();
+
+      const avgT = Math.round(res.Y * 100);
+      transVal.textContent = `${avgT}%`;
+      transFill.style.width = `${avgT}%`;
+      transFill.style.background = res.hex;
+
+      // 更新屏幕 3D 光斑色彩 (無論白光或單色光皆生動發光顯色)
+      if (bench && bench.screenSpotMat) {
+        let spotColorHex = res.hex;
+        let intensity = res.Y * 1.5;
+
+        if (state.lightMode !== 'white') {
+          // 單色光模式：光斑呈現該單色光穿透檢偏器後的干涉亮度
+          const monoT = calculateTransmission(state.selectedWavelength, opd, state.theta1, state.theta2, state.thetaTape);
+          let baseHex = '#ffffff';
+          if (state.lightMode === 'red') baseHex = '#ef4444';
+          else if (state.lightMode === 'green') baseHex = '#22c55e';
+          else if (state.lightMode === 'blue') baseHex = '#3b82f6';
+
+          spotColorHex = baseHex;
+          intensity = monoT * 1.5;
+        }
+
+        bench.screenSpotMat.color.set(spotColorHex);
+        bench.screenSpotMat.emissive.set(spotColorHex);
+        bench.screenSpotMat.emissiveIntensity = intensity;
+
+        if (bench.spotLight) {
+          bench.spotLight.color.set(spotColorHex);
+          bench.spotLight.intensity = intensity * 0.9;
+        }
+
+        // 如果在白光模式，段落 4 的波形也採用當前顯色
+        if (state.lightMode === 'white' && bench.wave4) {
+          bench.wave4.mat.color.set(res.hex);
+          bench.wave4.mat.emissive.set(res.hex);
+        }
+      }
+
+      // 更新三原色/各光譜直方條
+      const wavelengths = [
+        { id: 'barRed', wl: 650 },
+        { id: 'barYellow', wl: 580 },
+        { id: 'barGreen', wl: 530 },
+        { id: 'barCyan', wl: 490 },
+        { id: 'barBlue', wl: 450 }
+      ];
+
+      wavelengths.forEach(item => {
+        const t = calculateTransmission(item.wl, opd, state.theta1, state.theta2, state.thetaTape);
+        const el = document.getElementById(item.id);
+        if (el) {
+          el.style.height = `${Math.max(4, Math.round(t * 100))}%`;
+          el.title = `穿透率: ${Math.round(t * 100)}%`;
+        }
+      });
+    }
+
+    function setStoryStep(stepKey) {
+      state.currentStep = stepKey;
+      const stepData = storySteps[stepKey];
+      if (!stepData) return;
+
+      document.querySelectorAll('.step-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-step') === stepKey);
+      });
+
+      document.getElementById('bannerTitle').textContent = stepData.title;
+      const descEl = document.getElementById('bannerDesc');
+      descEl.textContent = stepData.desc;
+      descEl.style.display = stepData.desc ? 'block' : 'none';
+
+      if (stepData.cam && bench) {
+        bench.setCameraPreset(stepData.cam);
+        document.querySelectorAll('.canvas-overlay-top .overlay-btn').forEach(b => {
+          if (b.id === 'btnViewIso' && stepData.cam === 'iso') b.classList.add('active');
+          else if (b.id === 'btnViewAxis' && stepData.cam === 'axis') b.classList.add('active');
+          else if (b.id === 'btnViewSide' && stepData.cam === 'side') b.classList.add('active');
+          else if (b.id.startsWith('btnView')) b.classList.remove('active');
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const container = document.getElementById('webglCanvas');
+      bench = new OpticalBenchStory(container);
+
+      // 視角切換按鈕
+      const btnIso = document.getElementById('btnViewIso');
+      const btnAxis = document.getElementById('btnViewAxis');
+      const btnScreen = document.getElementById('btnViewScreen');
+      const btnSide = document.getElementById('btnViewSide');
+      const viewBtns = [btnIso, btnAxis, btnScreen, btnSide];
+
+      btnIso.addEventListener('click', () => {
+        bench.setCameraPreset('iso');
+        viewBtns.forEach(b => b.classList.remove('active'));
+        btnIso.classList.add('active');
+      });
+
+      btnAxis.addEventListener('click', () => {
+        bench.setCameraPreset('axis');
+        viewBtns.forEach(b => b.classList.remove('active'));
+        btnAxis.classList.add('active');
+      });
+
+      if (btnScreen) {
+        btnScreen.addEventListener('click', () => {
+          bench.setCameraPreset('screen');
+          viewBtns.forEach(b => b.classList.remove('active'));
+          btnScreen.classList.add('active');
+        });
+      }
+
+      btnSide.addEventListener('click', () => {
+        bench.setCameraPreset('side');
+        viewBtns.forEach(b => b.classList.remove('active'));
+        btnSide.classList.add('active');
+      });
+
+      // 合成波顯示按鈕切換
+      const btnToggleResultant = document.getElementById('btnToggleResultant');
+      const setResultantVisible = (visible) => {
+        state.showResultant = visible;
+        btnToggleResultant.classList.toggle('active', visible);
+        btnToggleResultant.textContent = visible ? '🟣 合成波: 顯示' : '⚪ 合成波: 隱藏';
+
+        if (bench) {
+          if (bench.wave3Res && bench.wave3Res.mesh) bench.wave3Res.mesh.visible = visible && state.showWaves;
+          if (bench.comb3Res && bench.comb3Res.group) bench.comb3Res.group.visible = visible && state.showWaves;
+        }
+      };
+
+      btnToggleResultant.addEventListener('click', () => {
+        setResultantVisible(!state.showResultant);
+      });
+
+      // 光波顯示開關
+      const btnToggleWaves = document.getElementById('btnToggleWaves');
+      btnToggleWaves.addEventListener('click', () => {
+        state.showWaves = !state.showWaves;
+        btnToggleWaves.classList.toggle('active', state.showWaves);
+        btnToggleWaves.textContent = state.showWaves ? '🌊 全波形' : '⚪ 隱藏光波';
+
+        // 控制波管與 comb 的顯示
+        const meshes = [
+          ...bench.wave1.map(w => w.mesh),
+          bench.wave2.mesh, bench.comb2.group,
+          bench.wave3Fast.mesh, bench.comb3Fast.group,
+          bench.wave3Slow.mesh, bench.comb3Slow.group,
+          bench.wave4.mesh, bench.comb4.group,
+          bench.projTapeFastArrow.group, bench.projTapeSlowArrow.group,
+          bench.dashLineTapeFast, bench.dashLineTapeSlow,
+          bench.projFastArrow.group, bench.projSlowArrow.group,
+          bench.dashLineFast, bench.dashLineSlow
+        ];
+        meshes.forEach(m => { if (m) m.visible = state.showWaves; });
+
+        if (bench.wave3Res && bench.wave3Res.mesh) bench.wave3Res.mesh.visible = state.showWaves && state.showResultant;
+        if (bench.comb3Res && bench.comb3Res.group) bench.comb3Res.group.visible = state.showWaves && state.showResultant;
+      });
+
+      // 播放 / 暫停
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      btnPlayPause.addEventListener('click', () => {
+        state.isPaused = !state.isPaused;
+        btnPlayPause.textContent = state.isPaused ? '▶️ 播放' : '⏸️ 暫停';
+        btnPlayPause.classList.toggle('active', state.isPaused);
+        document.getElementById('fpsTag').textContent = state.isPaused ? '已暫停' : '動畫傳播中';
+      });
+
+      // 速度循環切換
+      const speeds = [0.1, 0.25, 0.5, 1.0, 1.5];
+      const btnSpeedCycle = document.getElementById('btnSpeedCycle');
+      btnSpeedCycle.addEventListener('click', () => {
+        let idx = speeds.indexOf(state.playbackSpeed);
+        if (idx === -1) idx = 2;
+        const nextIdx = (idx + 1) % speeds.length;
+        state.playbackSpeed = speeds[nextIdx];
+        btnSpeedCycle.textContent = `⚡ 速度: ${state.playbackSpeed}×`;
+      });
+
+      // 故事步驟切換
+      document.querySelectorAll('.step-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setStoryStep(btn.getAttribute('data-step'));
+        });
+      });
+
+      // 光波顏色切換 (白光 / 單色光)
+      const modeBtns = [
+        { id: 'btnModeWhite', mode: 'white', wl: 550, col: 0xe879f9 },
+        { id: 'btnModeRed', mode: 'red', wl: 650, col: 0xef4444 },
+        { id: 'btnModeGreen', mode: 'green', wl: 530, col: 0x22c55e },
+        { id: 'btnModeBlue', mode: 'blue', wl: 450, col: 0x3b82f6 }
+      ];
+
+      modeBtns.forEach(item => {
+        const btn = document.getElementById(item.id);
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+          state.lightMode = item.mode;
+          state.selectedWavelength = item.wl;
+          modeBtns.forEach(b => document.getElementById(b.id).classList.remove('active'));
+          btn.classList.add('active');
+
+          if (item.mode !== 'white' && bench.wave4) {
+            bench.wave4.mat.color.setHex(item.col);
+            bench.wave4.mat.emissive.setHex(item.col);
+          }
+          updateColorsAndUI();
+        });
+      });
+
+      // 膠帶層數切換按鈕
+      document.querySelectorAll('.layer-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.layer-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.layers = parseInt(btn.getAttribute('data-layer'), 10);
+
+          if (bench) {
+            bench.setTapeLayers(state.layers);
+            document.getElementById('layerVal').textContent = `${state.layers} 層 (厚度 ${bench.tapeThickness.toFixed(1)})`;
+          }
+          updateColorsAndUI();
+        });
+      });
+
+      // 滑桿事件
+      const sliderP1 = document.getElementById('sliderP1');
+      const sliderTape = document.getElementById('sliderTape');
+      const sliderP2 = document.getElementById('sliderP2');
+      const sliderOpd = document.getElementById('sliderOpd');
+
+      if (sliderOpd) {
+        sliderOpd.addEventListener('input', (e) => {
+          const val = parseInt(e.target.value, 10);
+          state.opdPerLayer = val;
+          document.getElementById('opdVal').textContent = `${val} nm (總光程差 ${(val * state.layers)} nm)`;
+          updateColorsAndUI();
+        });
+      }
+
+      sliderP1.addEventListener('input', (e) => {
+        const deg = parseFloat(e.target.value);
+        state.theta1 = (deg * Math.PI) / 180;
+        document.getElementById('angleP1Val').textContent = `${deg}°`;
+        updateColorsAndUI();
+      });
+
+      sliderTape.addEventListener('input', (e) => {
+        const deg = parseFloat(e.target.value);
+        state.thetaTape = (deg * Math.PI) / 180;
+        document.getElementById('angleTapeVal').textContent = `${deg}°`;
+        updateColorsAndUI();
+      });
+
+      sliderP2.addEventListener('input', (e) => {
+        const deg = parseFloat(e.target.value);
+        state.theta2 = (deg * Math.PI) / 180;
+        const diff = Math.abs(deg - parseFloat(sliderP1.value)) % 180;
+        let suffix = '';
+        if (diff === 90) suffix = ' (正交)';
+        else if (diff === 0) suffix = ' (平行)';
+        document.getElementById('angleP2Val').textContent = `${deg}°${suffix}`;
+        updateColorsAndUI();
+      });
+
+      window.addEventListener('resize', () => {
+        if (bench) bench.resize();
+      });
+
+      // 啟動動畫迴圈
+      function loop() {
+        if (bench) bench.render();
+        requestAnimationFrame(loop);
+      }
+      updateColorsAndUI();
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+
+</html>
