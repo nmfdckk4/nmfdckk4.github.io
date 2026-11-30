@@ -1176,7 +1176,7 @@
         if (this.fastArrow) this.fastArrow.position.x = entranceLocalX;
       }
 
-      createCanvasSprite(text, color) {
+      createCanvasSprite(text, color, fontSize = 24) {
         const canvas = document.createElement('canvas');
         canvas.width = 300;
         canvas.height = 75;
@@ -1189,7 +1189,7 @@
         ctx.stroke();
 
         ctx.fillStyle = color;
-        ctx.font = 'bold 24px sans-serif';
+        ctx.font = `bold ${fontSize}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(text, 150, 38);
@@ -1476,6 +1476,62 @@
         this.projFastArrow = this.createSingleVectorArrow(0x34d399, 0.024);
         // 2. 慢軸電場向量在 P2 上的投影分量 (亮金黃向量箭頭，厚度 0.024)
         this.projSlowArrow = this.createSingleVectorArrow(0xfbbf24, 0.024);
+        // 3. 合成投影向量（白色）
+        this.projResArrow = this.createSingleVectorArrow(0xffffff, 0.030);
+
+        // 軸向正視：快慢軸來波向量（在P2截面上，較粗）
+        this.axisViewFastArrow = this.createSingleVectorArrow(0x34d399, 0.038);
+        this.axisViewSlowArrow = this.createSingleVectorArrow(0xfbbf24, 0.038);
+
+        // 軸向正視羅盤圓盤背景 (半透明白色圓盤，位於 x=4.8，只在axis view顯示)
+        const compassDiscGeo = new THREE.CircleGeometry(1.65, 64);
+        compassDiscGeo.rotateY(Math.PI / 2);
+        const compassDiscMat = new THREE.MeshBasicMaterial({
+          color: 0x1e3a5f, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false
+        });
+        this.axisCompassDisc = new THREE.Mesh(compassDiscGeo, compassDiscMat);
+        this.axisCompassDisc.position.set(4.8, 0, 0);
+        this.axisCompassDisc.renderOrder = 1;
+        this.axisCompassDisc.visible = false;
+        this.scene.add(this.axisCompassDisc);
+
+        // 羅盤圓環邊框
+        const compassRingGeo = new THREE.RingGeometry(1.60, 1.70, 64);
+        compassRingGeo.rotateY(Math.PI / 2);
+        const compassRingMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false
+        });
+        this.axisCompassRing = new THREE.Mesh(compassRingGeo, compassRingMat);
+        this.axisCompassRing.position.set(4.8, 0, 0);
+        this.axisCompassRing.renderOrder = 2;
+        this.axisCompassRing.visible = false;
+        this.scene.add(this.axisCompassRing);
+
+        // P2 軸加粗高亮線（玫粉色，軸向正視專用）
+        const p2HighlightGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(4.8, 0, 0), new THREE.Vector3(4.8, 0, 0)
+        ]);
+        const p2HighlightMat = new THREE.LineBasicMaterial({ color: 0xf43f5e, linewidth: 3, depthTest: false });
+        this.axisP2HighlightLine = new THREE.Line(p2HighlightGeo, p2HighlightMat);
+        this.axisP2HighlightLine.renderOrder = 10;
+        this.axisP2HighlightLine.visible = false;
+        this.scene.add(this.axisP2HighlightLine);
+
+        // 軸向正視浮動標籤 (sprite)
+        this.axisLabels = {
+          fast:    this.createCanvasSprite('← 快軸來波', '#34d399', 18),
+          slow:    this.createCanvasSprite('← 慢軸來波', '#fbbf24', 18),
+          pFast:   this.createCanvasSprite('▶ 快軸投影', '#34d399', 18),
+          pSlow:   this.createCanvasSprite('▶ 慢軸投影', '#fbbf24', 18),
+          pRes:    this.createCanvasSprite('★ 合成', '#ffffff', 18),
+        };
+        Object.values(this.axisLabels).forEach(sp => {
+          sp.scale.set(1.2, 0.3, 1);
+          sp.visible = false;
+          sp.material.depthTest = false;
+          sp.renderOrder = 999;
+          this.scene.add(sp);
+        });
 
         // 檢偏器處投影輔助虛線（從快慢軸尖端投射至檢偏軸）
         const dashMatFast = new THREE.LineDashedMaterial({ color: 0x34d399, dashSize: 0.08, gapSize: 0.05 });
@@ -1508,6 +1564,10 @@
             this.labels.forEach(l => { l.visible = false; });
           }
 
+          // 顯示羅盤圓盤背景
+          if (this.axisCompassDisc) this.axisCompassDisc.visible = true;
+          if (this.axisCompassRing) this.axisCompassRing.visible = true;
+
           targetFov = 16;
           this.controls.minDistance = 1.0;
           this.controls.maxDistance = 60;
@@ -1523,6 +1583,15 @@
           if (this.labels) {
             this.labels.forEach(l => { l.visible = true; });
           }
+
+          // 隱藏羅盤圓盤背景與所有軸向正視專用元素
+          if (this.axisCompassDisc) this.axisCompassDisc.visible = false;
+          if (this.axisCompassRing) this.axisCompassRing.visible = false;
+          if (this.axisP2HighlightLine) this.axisP2HighlightLine.visible = false;
+          if (this.axisViewFastArrow && this.axisViewFastArrow.group) this.axisViewFastArrow.group.visible = false;
+          if (this.axisViewSlowArrow && this.axisViewSlowArrow.group) this.axisViewSlowArrow.group.visible = false;
+          if (this.projResArrow && this.projResArrow.group) this.projResArrow.group.visible = false;
+          if (this.axisLabels) Object.values(this.axisLabels).forEach(sp => { sp.visible = false; });
 
           targetFov = 40;
           this.controls.minDistance = 1.0;
@@ -1806,6 +1875,8 @@
         this.updateVectorArrow(this.projFastArrow, p2_x, 0, 0, 0, projFastVal * Math.cos(theta2), projFastVal * Math.sin(theta2));
         // 2. 更新慢軸光在 P2 上的投影分量箭頭 (金色)
         this.updateVectorArrow(this.projSlowArrow, p2_x, 0, 0, 0, projSlowVal * Math.cos(theta2), projSlowVal * Math.sin(theta2));
+        // 3. 合成投影向量（白色）：在 P2 軸方向上偏移一點以便看清
+        this.updateVectorArrow(this.projResArrow, p2_x, 0, 0, 0, resVal * Math.cos(theta2), resVal * Math.sin(theta2));
 
         // 4. 更新投影輔助虛線 (從快/慢軸尖端投至檢偏軸)
         const tipFast_y = atP2_fast * Math.cos(thetaFast);
@@ -1829,6 +1900,69 @@
         posSlow.setXYZ(1, p2_x, projSlow_y, projSlow_z);
         posSlow.needsUpdate = true;
         this.dashLineSlow.computeLineDistances();
+
+        // 5. 軸向正視專用：快慢軸來波向量 (直接顯示在P2截面上，較粗)
+        const isAxis = (this.activePreset === 'axis');
+        this.updateVectorArrow(this.axisViewFastArrow, p2_x, 0, 0, 0, atP2_fast * Math.cos(thetaFast), atP2_fast * Math.sin(thetaFast));
+        this.updateVectorArrow(this.axisViewSlowArrow, p2_x, 0, 0, 0, atP2_slow * Math.cos(thetaSlow), atP2_slow * Math.sin(thetaSlow));
+        // 只在 axis view 時顯示 axisView 專用箭頭
+        if (this.axisViewFastArrow.group) this.axisViewFastArrow.group.visible = isAxis && state.showWaves;
+        if (this.axisViewSlowArrow.group) this.axisViewSlowArrow.group.visible = isAxis && state.showWaves;
+
+        // 6. 更新 P2 加粗高亮軸線（±P2 方向，2.0 長）
+        if (this.axisP2HighlightLine) {
+          const posHL = this.axisP2HighlightLine.geometry.attributes.position;
+          posHL.setXYZ(0, p2_x, -2.0 * Math.cos(theta2), -2.0 * Math.sin(theta2));
+          posHL.setXYZ(1, p2_x,  2.0 * Math.cos(theta2),  2.0 * Math.sin(theta2));
+          posHL.needsUpdate = true;
+          this.axisP2HighlightLine.visible = isAxis;
+        }
+
+        // 7. 更新軸向正視浮動標籤（跟著各向量尖端）
+        if (this.axisLabels) {
+          const lx = p2_x;
+          const showLbl = isAxis && state.showWaves;
+          const off = 0.25; // 標籤偏移避免與箭頭重疊
+
+          // 快軸來波向量尖端標籤
+          const fay = atP2_fast * Math.cos(thetaFast);
+          const faz = atP2_fast * Math.sin(thetaFast);
+          const faLen = Math.sqrt(fay*fay + faz*faz);
+          if (faLen > 0.05 && showLbl) {
+            this.axisLabels.fast.position.set(lx, fay + off * Math.cos(thetaFast + Math.PI/2), faz + off * Math.sin(thetaFast + Math.PI/2));
+            this.axisLabels.fast.visible = true;
+          } else { this.axisLabels.fast.visible = false; }
+
+          // 慢軸來波向量尖端標籤
+          const say = atP2_slow * Math.cos(thetaSlow);
+          const saz = atP2_slow * Math.sin(thetaSlow);
+          const saLen = Math.sqrt(say*say + saz*saz);
+          if (saLen > 0.05 && showLbl) {
+            this.axisLabels.slow.position.set(lx, say + off * Math.cos(thetaSlow + Math.PI/2), saz + off * Math.sin(thetaSlow + Math.PI/2));
+            this.axisLabels.slow.visible = true;
+          } else { this.axisLabels.slow.visible = false; }
+
+          // 快軸投影分量標籤
+          const pfLen = Math.abs(projFastVal);
+          if (pfLen > 0.05 && showLbl) {
+            this.axisLabels.pFast.position.set(lx, projFast_y + off * Math.cos(theta2 + Math.PI/2), projFast_z + off * Math.sin(theta2 + Math.PI/2));
+            this.axisLabels.pFast.visible = true;
+          } else { this.axisLabels.pFast.visible = false; }
+
+          // 慢軸投影分量標籤
+          const psLen = Math.abs(projSlowVal);
+          if (psLen > 0.05 && showLbl) {
+            this.axisLabels.pSlow.position.set(lx, projSlow_y - off * Math.cos(theta2 + Math.PI/2), projSlow_z - off * Math.sin(theta2 + Math.PI/2));
+            this.axisLabels.pSlow.visible = true;
+          } else { this.axisLabels.pSlow.visible = false; }
+
+          // 合成向量標籤
+          const resLen = Math.abs(resVal);
+          if (resLen > 0.05 && showLbl) {
+            this.axisLabels.pRes.position.set(lx, resVal * Math.cos(theta2) + 0.35 * Math.cos(theta2 + Math.PI/2), resVal * Math.sin(theta2) + 0.35 * Math.sin(theta2 + Math.PI/2));
+            this.axisLabels.pRes.visible = true;
+          } else { this.axisLabels.pRes.visible = false; }
+        }
 
         // 段落 4: 檢偏器投影干涉後傳播之光波 (4.8 -> 10.2，直達顯色屏幕)
         // 嚴格保證物理與視覺連續性：在 x = p2_x 處，其電場值完全等於投影合成箭頭 resVal！
@@ -1906,6 +2040,18 @@
         }
         if (this.dashLineTapeFast) this.dashLineTapeFast.visible = showTapeEntranceProj;
         if (this.dashLineTapeSlow) this.dashLineTapeSlow.visible = showTapeEntranceProj;
+
+        // 軸向正視專用元素：僅在 axis view 時顯示
+        const isAxisNow = (this.activePreset === 'axis');
+        if (this.projResArrow && this.projResArrow.group) {
+          if (!isAxisNow) this.projResArrow.group.visible = false;
+        }
+        if (this.axisViewFastArrow && this.axisViewFastArrow.group) {
+          if (!isAxisNow) this.axisViewFastArrow.group.visible = false;
+        }
+        if (this.axisViewSlowArrow && this.axisViewSlowArrow.group) {
+          if (!isAxisNow) this.axisViewSlowArrow.group.visible = false;
+        }
 
         this.renderer.render(this.scene, this.camera);
       }
@@ -2094,6 +2240,13 @@
           bench.dashLineFast, bench.dashLineSlow
         ];
         meshes.forEach(m => { if (m) m.visible = state.showWaves; });
+
+        // 軸向正視專用元素（僅在 axis mode 時才顯示）
+        const isAxis = bench.activePreset === 'axis';
+        if (bench.projResArrow && bench.projResArrow.group) bench.projResArrow.group.visible = state.showWaves && isAxis;
+        if (bench.axisViewFastArrow && bench.axisViewFastArrow.group) bench.axisViewFastArrow.group.visible = state.showWaves && isAxis;
+        if (bench.axisViewSlowArrow && bench.axisViewSlowArrow.group) bench.axisViewSlowArrow.group.visible = state.showWaves && isAxis;
+        if (bench.axisLabels) Object.values(bench.axisLabels).forEach(sp => { if (!state.showWaves || !isAxis) sp.visible = false; });
 
         if (bench.wave3Res && bench.wave3Res.mesh) bench.wave3Res.mesh.visible = state.showWaves && state.showResultant;
         if (bench.comb3Res && bench.comb3Res.group) bench.comb3Res.group.visible = state.showWaves && state.showResultant;
