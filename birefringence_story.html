@@ -1476,35 +1476,11 @@
         // 2. 慢軸電場向量在 P2 上的投影分量 (亮金黃向量箭頭，厚度 0.024)
         this.projSlowArrow = this.createSingleVectorArrow(0xfbbf24, 0.024);
         // 3. 合成投影向量（白色）
-        this.projResArrow = this.createSingleVectorArrow(0xffffff, 0.030);
+        this.projResArrow = this.createSingleVectorArrow(0xffffff, 0.020);
 
-        // 軸向正視：快慢軸來波向量（在P2截面上，較粗）
-        this.axisViewFastArrow = this.createSingleVectorArrow(0x34d399, 0.038);
-        this.axisViewSlowArrow = this.createSingleVectorArrow(0xfbbf24, 0.038);
-
-        // 軸向正視羅盤圓盤背景 (半透明白色圓盤，位於 x=4.8，只在axis view顯示)
-        const compassDiscGeo = new THREE.CircleGeometry(1.65, 64);
-        compassDiscGeo.rotateY(Math.PI / 2);
-        const compassDiscMat = new THREE.MeshBasicMaterial({
-          color: 0x1e3a5f, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false
-        });
-        this.axisCompassDisc = new THREE.Mesh(compassDiscGeo, compassDiscMat);
-        this.axisCompassDisc.position.set(4.8, 0, 0);
-        this.axisCompassDisc.renderOrder = 1;
-        this.axisCompassDisc.visible = false;
-        this.scene.add(this.axisCompassDisc);
-
-        // 羅盤圓環邊框
-        const compassRingGeo = new THREE.RingGeometry(1.60, 1.70, 64);
-        compassRingGeo.rotateY(Math.PI / 2);
-        const compassRingMat = new THREE.MeshBasicMaterial({
-          color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false
-        });
-        this.axisCompassRing = new THREE.Mesh(compassRingGeo, compassRingMat);
-        this.axisCompassRing.position.set(4.8, 0, 0);
-        this.axisCompassRing.renderOrder = 2;
-        this.axisCompassRing.visible = false;
-        this.scene.add(this.axisCompassRing);
+        // 軸向正視：快慢軸來波向量（在P2截面上）
+        this.axisViewFastArrow = this.createSingleVectorArrow(0x34d399, 0.022);
+        this.axisViewSlowArrow = this.createSingleVectorArrow(0xfbbf24, 0.022);
 
         // P2 軸加粗高亮線（玫粉色，軸向正視專用）
         const p2HighlightGeo = new THREE.BufferGeometry().setFromPoints([
@@ -1547,10 +1523,6 @@
             this.labels.forEach(l => { l.visible = false; });
           }
 
-          // 顯示羅盤圓盤背景
-          if (this.axisCompassDisc) this.axisCompassDisc.visible = true;
-          if (this.axisCompassRing) this.axisCompassRing.visible = true;
-
           targetFov = 16;
           this.controls.minDistance = 1.0;
           this.controls.maxDistance = 60;
@@ -1567,9 +1539,7 @@
             this.labels.forEach(l => { l.visible = true; });
           }
 
-          // 隱藏羅盤圓盤背景與所有軸向正視專用元素
-          if (this.axisCompassDisc) this.axisCompassDisc.visible = false;
-          if (this.axisCompassRing) this.axisCompassRing.visible = false;
+          // 隱藏軸向正視專用元素
           if (this.axisP2HighlightLine) this.axisP2HighlightLine.visible = false;
           if (this.axisViewFastArrow && this.axisViewFastArrow.group) this.axisViewFastArrow.group.visible = false;
           if (this.axisViewSlowArrow && this.axisViewSlowArrow.group) this.axisViewSlowArrow.group.visible = false;
