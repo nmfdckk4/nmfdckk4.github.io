@@ -544,7 +544,6 @@
       <div class="canvas-overlay-top">
         <button id="btnViewIso" class="overlay-btn active" title="斜視角立體透視">📐 立體斜角</button>
         <button id="btnViewAxis" class="overlay-btn" title="迎面羅盤正視角（望遠清晰看偏振夾角與向量投影）">🧭 迎面羅盤正視</button>
-        <button id="btnViewScreen" class="overlay-btn" title="正面直視觀測屏幕顯色光斑">📺 屏幕正視</button>
         <button id="btnViewSide" class="overlay-btn" title="側面俯瞰光路結構">↔️ 側面觀察</button>
         <button id="btnToggleResultant" class="overlay-btn purple-active active" title="切換是否顯示紫色合成空間波與電場梳">🟣 合成波:
           顯示</button>
@@ -1517,22 +1516,6 @@
         this.axisP2HighlightLine.visible = false;
         this.scene.add(this.axisP2HighlightLine);
 
-        // 軸向正視浮動標籤 (sprite)
-        this.axisLabels = {
-          fast:    this.createCanvasSprite('← 快軸來波', '#34d399', 18),
-          slow:    this.createCanvasSprite('← 慢軸來波', '#fbbf24', 18),
-          pFast:   this.createCanvasSprite('▶ 快軸投影', '#34d399', 18),
-          pSlow:   this.createCanvasSprite('▶ 慢軸投影', '#fbbf24', 18),
-          pRes:    this.createCanvasSprite('★ 合成', '#ffffff', 18),
-        };
-        Object.values(this.axisLabels).forEach(sp => {
-          sp.scale.set(1.2, 0.3, 1);
-          sp.visible = false;
-          sp.material.depthTest = false;
-          sp.renderOrder = 999;
-          this.scene.add(sp);
-        });
-
         // 檢偏器處投影輔助虛線（從快慢軸尖端投射至檢偏軸）
         const dashMatFast = new THREE.LineDashedMaterial({ color: 0x34d399, dashSize: 0.08, gapSize: 0.05 });
         const dashGeoFast = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
@@ -1591,7 +1574,6 @@
           if (this.axisViewFastArrow && this.axisViewFastArrow.group) this.axisViewFastArrow.group.visible = false;
           if (this.axisViewSlowArrow && this.axisViewSlowArrow.group) this.axisViewSlowArrow.group.visible = false;
           if (this.projResArrow && this.projResArrow.group) this.projResArrow.group.visible = false;
-          if (this.axisLabels) Object.values(this.axisLabels).forEach(sp => { sp.visible = false; });
 
           targetFov = 40;
           this.controls.minDistance = 1.0;
@@ -1918,52 +1900,6 @@
           this.axisP2HighlightLine.visible = isAxis;
         }
 
-        // 7. 更新軸向正視浮動標籤（跟著各向量尖端）
-        if (this.axisLabels) {
-          const lx = p2_x;
-          const showLbl = isAxis && state.showWaves;
-          const off = 0.25; // 標籤偏移避免與箭頭重疊
-
-          // 快軸來波向量尖端標籤
-          const fay = atP2_fast * Math.cos(thetaFast);
-          const faz = atP2_fast * Math.sin(thetaFast);
-          const faLen = Math.sqrt(fay*fay + faz*faz);
-          if (faLen > 0.05 && showLbl) {
-            this.axisLabels.fast.position.set(lx, fay + off * Math.cos(thetaFast + Math.PI/2), faz + off * Math.sin(thetaFast + Math.PI/2));
-            this.axisLabels.fast.visible = true;
-          } else { this.axisLabels.fast.visible = false; }
-
-          // 慢軸來波向量尖端標籤
-          const say = atP2_slow * Math.cos(thetaSlow);
-          const saz = atP2_slow * Math.sin(thetaSlow);
-          const saLen = Math.sqrt(say*say + saz*saz);
-          if (saLen > 0.05 && showLbl) {
-            this.axisLabels.slow.position.set(lx, say + off * Math.cos(thetaSlow + Math.PI/2), saz + off * Math.sin(thetaSlow + Math.PI/2));
-            this.axisLabels.slow.visible = true;
-          } else { this.axisLabels.slow.visible = false; }
-
-          // 快軸投影分量標籤
-          const pfLen = Math.abs(projFastVal);
-          if (pfLen > 0.05 && showLbl) {
-            this.axisLabels.pFast.position.set(lx, projFast_y + off * Math.cos(theta2 + Math.PI/2), projFast_z + off * Math.sin(theta2 + Math.PI/2));
-            this.axisLabels.pFast.visible = true;
-          } else { this.axisLabels.pFast.visible = false; }
-
-          // 慢軸投影分量標籤
-          const psLen = Math.abs(projSlowVal);
-          if (psLen > 0.05 && showLbl) {
-            this.axisLabels.pSlow.position.set(lx, projSlow_y - off * Math.cos(theta2 + Math.PI/2), projSlow_z - off * Math.sin(theta2 + Math.PI/2));
-            this.axisLabels.pSlow.visible = true;
-          } else { this.axisLabels.pSlow.visible = false; }
-
-          // 合成向量標籤
-          const resLen = Math.abs(resVal);
-          if (resLen > 0.05 && showLbl) {
-            this.axisLabels.pRes.position.set(lx, resVal * Math.cos(theta2) + 0.35 * Math.cos(theta2 + Math.PI/2), resVal * Math.sin(theta2) + 0.35 * Math.sin(theta2 + Math.PI/2));
-            this.axisLabels.pRes.visible = true;
-          } else { this.axisLabels.pRes.visible = false; }
-        }
-
         // 段落 4: 檢偏器投影干涉後傳播之光波 (4.8 -> 10.2，直達顯色屏幕)
         // 嚴格保證物理與視覺連續性：在 x = p2_x 處，其電場值完全等於投影合成箭頭 resVal！
         const x4_s = p2_x, x4_e = 10.2;
@@ -2173,9 +2109,8 @@
       // 視角切換按鈕
       const btnIso = document.getElementById('btnViewIso');
       const btnAxis = document.getElementById('btnViewAxis');
-      const btnScreen = document.getElementById('btnViewScreen');
       const btnSide = document.getElementById('btnViewSide');
-      const viewBtns = [btnIso, btnAxis, btnScreen, btnSide];
+      const viewBtns = [btnIso, btnAxis, btnSide];
 
       btnIso.addEventListener('click', () => {
         bench.setCameraPreset('iso');
@@ -2188,14 +2123,6 @@
         viewBtns.forEach(b => b.classList.remove('active'));
         btnAxis.classList.add('active');
       });
-
-      if (btnScreen) {
-        btnScreen.addEventListener('click', () => {
-          bench.setCameraPreset('screen');
-          viewBtns.forEach(b => b.classList.remove('active'));
-          btnScreen.classList.add('active');
-        });
-      }
 
       btnSide.addEventListener('click', () => {
         bench.setCameraPreset('side');
@@ -2246,7 +2173,7 @@
         if (bench.projResArrow && bench.projResArrow.group) bench.projResArrow.group.visible = state.showWaves && isAxis;
         if (bench.axisViewFastArrow && bench.axisViewFastArrow.group) bench.axisViewFastArrow.group.visible = state.showWaves && isAxis;
         if (bench.axisViewSlowArrow && bench.axisViewSlowArrow.group) bench.axisViewSlowArrow.group.visible = state.showWaves && isAxis;
-        if (bench.axisLabels) Object.values(bench.axisLabels).forEach(sp => { if (!state.showWaves || !isAxis) sp.visible = false; });
+        if (bench.axisLabels) Object.values(bench.axisLabels).forEach(sp => { sp.visible = false; });
 
         if (bench.wave3Res && bench.wave3Res.mesh) bench.wave3Res.mesh.visible = state.showWaves && state.showResultant;
         if (bench.comb3Res && bench.comb3Res.group) bench.comb3Res.group.visible = state.showWaves && state.showResultant;
